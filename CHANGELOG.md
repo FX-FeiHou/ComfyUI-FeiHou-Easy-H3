@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7
+
+- H3动作迁移预处理: 原片脸部模糊 now also works for H3 原生 blocks (no Remake). A block without `@mode swap` blurs the face of reference video 1 before it is encoded as `<Video 1>` when that block writes `@face_blur 1–5` / `auto`, so the original look and expressions carry over less while motion and framing stay. Blocks that do not write `@face_blur` run unblurred as before (the node's own level is still the Remake default), and `@blur_people` works the same way. The node previews the blur for such a block and says so in its summary.
+
 ## v1.6
 
 - 媒体桥接 / Setup: a video with no audio track (VHS gives an empty or unreadable waveform, as on some cloud platforms) now loads as "no soundtrack" instead of crashing Setup when it trims the reference video (`'NoneType' object is not subscriptable`). `_plain_audio` returns no audio for an empty, missing or unreadable waveform, and `_trim_reference_video` drops any audio that is not a real waveform.

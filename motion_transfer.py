@@ -585,13 +585,17 @@ def _apply_tail_guide(conditioning, video_vae, tail, frames: int, width: int, he
 
 
 def _remake_options(remake: bool, face_blur=None, detector: str = remake_mode.FACE_DETECTOR, people=None) -> dict:
-    """builder.build options of a Remake 替换 run (原片脸部模糊 when face_blur is a level or "auto";
-    ``people`` = the key of the recognised @blur_people, None = the largest face)."""
-    if not remake:
+    """builder.build options: Remake 替换 and/or 原片脸部模糊 (face_blur = a level or "auto").
+
+    Without Remake the blur still applies: H3 原生 blurs reference video 1 before it is
+    encoded as <Video 1>.  ``people`` = the key of the recognised @blur_people, None = the largest face.
+    """
+    if not remake and not face_blur:
         return {}
+    options = {"remake": True} if remake else {}
     if not face_blur:
-        return {"remake": True}
-    options = {"remake": True, "face_blur": face_blur, "face_detector": str(detector)}
+        return options
+    options.update(face_blur=face_blur, face_detector=str(detector))
     if people:
         options["face_people"] = people
     return options
@@ -678,6 +682,22 @@ def _block_face_blur(preprocess, shot) -> tuple:
     written = str(shot.get("face_blur") or "") if isinstance(shot, dict) else ""
     setting = remake_mode.parse_face_blur(written) if written else preprocess["face_blur"]
     return setting, detector
+
+
+def _native_face_blur(setting, shot):
+    """The blur of an H3 原生 block (no Remake): only when its md block writes @face_blur.
+
+    The preprocess node's own level is the Remake default; an H3 原生 block blurs
+    reference video 1 only when the md asks for it, so workflows that never write
+    @face_blur keep their native runs unblurred.
+    """
+    written = str(shot.get("face_blur") or "") if isinstance(shot, dict) else ""
+    if not written or written == "off" or not setting:
+        if setting:
+            LOGGER.info("Easy H3 动作迁移预处理：H3 原生（没开 Remake），本块 md 没写 @face_blur，不模糊")
+        return None
+    LOGGER.info("Easy H3 动作迁移预处理：H3 原生，按本块 md 的 @face_blur 模糊参考视频 1 的脸")
+    return setting
 
 
 def _clip_conditioning(h3_context, builder, start: int, length: int, width: int, height: int,
@@ -1395,8 +1415,7 @@ class FeiHouEasyH3MotionSegment:
                         shot.get("block"))
             remake, face_blur = False, None
         if face_blur and not remake:
-            LOGGER.warning("Easy H3 动作迁移预处理：脸部模糊只在 Remake 替换时生效，本次没开 Remake，不模糊")
-            face_blur = None
+            face_blur = _native_face_blur(face_blur, shot)
         face_people = None
         if face_blur:
             LOGGER.info("Easy H3 动作迁移预处理：本段原片脸部模糊 %s（%s）",
@@ -1772,7 +1791,7 @@ class FeiHouEasyH3MotionPreprocess:
         "口播块（@video none）一律关闭。"
         "脸部模糊：参考视频 1 送进模型前，逐帧检测人脸、把脸（眉毛到下巴的椭圆，柔边）高斯模糊，原片那张脸的长相信号变弱，"
         "半身和特写的脸更多从参考图来；头的位置、转头、眨眼、张嘴的明暗还在。成片音轨、颜色匹配和原片直出都用没模糊的原片。"
-        "分镜 md 每块可写 @face_blur off/auto/1–5，写了就按它，没写就按这里。"
+        "分镜 md 每块可写 @face_blur off/auto/1–5，写了就按它，没写就按这里。H3 原生（不用 Remake）的块也能模糊：只有那一块写了 @face_blur 才模糊参考视频 1 的脸，减少原片长相和表情传过去。"
     )
 
     @classmethod
@@ -1785,7 +1804,7 @@ class FeiHouEasyH3MotionPreprocess:
                            "参考图是目标人物；采样固定用它的 6 步 swap 曲线，接续段用上一段的整 17 帧当干净前缀；"
                            "Remake LoRA 放在工作流前面的 LoRA 列表里（旁路、强度 1），关掉加速 LoRA，cfg 保持 1。"}),
             "face_blur_on": ("BOOLEAN", {"default": True, "label_on": "开启", "label_off": "关闭",
-                "tooltip": "原片脸部模糊的总开关（只在 人物替换 时生效）。关闭时不模糊，md 里的 @face_blur 也不起作用，下面两项变灰。"}),
+                "tooltip": "原片脸部模糊的总开关。人物替换（Remake）按下面的档位模糊；H3 原生只在分镜 md 那一块写了 @face_blur 时模糊参考视频 1 的脸。关闭时都不模糊，md 里的 @face_blur 也不起作用，下面两项变灰。"}),
             "face_blur": ([c for c in remake_mode.FACE_BLUR_CHOICES if c != remake_mode.FACE_BLUR_OFF],
                           {"default": remake_mode.FACE_BLUR_AUTO,
                 "tooltip": "自动：按每一帧脸在画面里的大小定档，远景小脸几乎不模糊，半身约 2–3 档，脸部特写到 5 档，相邻帧平滑过渡；"
@@ -1834,11 +1853,17 @@ class FeiHouEasyH3MotionPreprocess:
             preview = {"summary": "操作是「自动」：实际采样时由「动作迁移分段」按每块 md 的 @mode 决定换不换人、模糊不模糊。"
                                   "本节点没接「分镜提示词」，所以这里看不到模糊预览；要预览就把分镜提示词也接到本节点。"}
         elif not remake and mode == MODE_AUTO and not shot.get("mode"):
-            # 自动 with an md block that has no @mode: nothing is swapped or blurred; say why.
-            preview = {"summary": "操作是「自动」，但本块 md 没写 @mode swap，所以关闭：不换人、不模糊。"
-                                  "要换人：md 页头加一行 @mode swap，或把操作改成「人物替换」。"}
+            # 自动 with an md block that has no @mode: H3 原生; blurred only when the block writes @face_blur.
+            preview = {"summary": "操作是「自动」，本块 md 没写 @mode swap，所以按 H3 原生换人（不用 Remake）。"
+                                  "本块 md 没写 @face_blur，不模糊；要模糊原片的脸，在这一块写 @face_blur 1–5 或 auto。"}
+        native_blur = bool(not remake and setting and shot and shot.get("video") is not False
+                           and str(shot.get("face_blur") or "") not in ("", "off"))
         if shot and shot.get("video") is False:
             preview = {"summary": f"分镜 {shot.get('block')} 是口播块（@video none），不送参考视频，不做人物替换和脸部模糊"}
+        elif native_blur:
+            block_setting, detector = _block_face_blur(preprocess, shot)
+            preview = self._preview(h3_context, block_setting, detector, shot, str(face_recognizer))
+            preview["summary"] = "H3 原生（不用 Remake），按本块 md 的 @face_blur 模糊参考视频 1 的脸。" + str(preview.get("summary") or "")
         elif remake and setting:
             block_setting, detector = _block_face_blur(preprocess, shot)
             if block_setting:
