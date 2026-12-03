@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.8
+
+- Ported back from the RH edition:
+  - Loader: a MiniMax Music3 audio encoder picked as the text encoder now stops at load time with a clear message (H3 needs the Qwen3-VL-32B encoder, width 5120; Music3 gives 32768), instead of failing after a long Setup encode. Renamed encoder files still work.
+  - Face Refine: workflows and API calls saved with the old canvas sizes `512` / `768` pass ComfyUI's input check again. The refine step's diagnostics no longer fail when the context has no `clip_name`.
+  - Semantic Bridge: the error for a wrong conditioning shape now names the shape it received and where it came from, and says to use a compatible H3 text encoder or turn the bridge off.
+
 ## v1.7
 
 - H3动作迁移预处理: 原片脸部模糊 now also works for H3 原生 blocks (no Remake). A block without `@mode swap` blurs the face of reference video 1 before it is encoded as `<Video 1>` when that block writes `@face_blur 1–5` / `auto`, so the original look and expressions carry over less while motion and framing stay. Blocks that do not write `@face_blur` run unblurred as before (the node's own level is still the Remake default), and `@blur_people` works the same way. The node previews the blur for such a block and says so in its summary.

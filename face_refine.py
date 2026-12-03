@@ -130,6 +130,14 @@ def _prepare_reference_face(tr, image, detector, confidence, crop_factor, size):
 
 
 class FeiHouEasyH3FaceRefine:
+    @classmethod
+    def VALIDATE_INPUTS(cls, canvas_size):
+        # Keep saved pre-preset workflows/API calls valid; do not disable
+        # ComfyUI validation of the other inputs.
+        if str(canvas_size) in (*CANVAS_SIZES, '512', '768'):
+            return True
+        return f'无效的精修画布尺寸：{canvas_size!r}'
+
     CATEGORY = 'FeiHou Easy H3'
     FUNCTION = 'refine'
     RETURN_TYPES = ('IMAGE', 'AUDIO', 'FLOAT', 'STRING')
@@ -327,7 +335,12 @@ class FeiHouEasyH3FaceRefine:
         mm.soft_empty_cache()
         refined = crops.cpu().clone()
         weights = torch.zeros(len(crops))
-        source_bundle = SimpleNamespace(clip=context.clip, video_vae=context.video_vae, audio_vae=context.audio_vae)
+        source_bundle = SimpleNamespace(
+            clip=context.clip,
+            video_vae=context.video_vae,
+            audio_vae=context.audio_vae,
+            clip_name=getattr(context, 'clip_name', 'connected'),
+        )
         # No new attention or per-frame model patches: inherit only what the user wired.
         working_model = model.clone()
         segment_count = 0

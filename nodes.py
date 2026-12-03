@@ -2095,7 +2095,34 @@ def _vae_choices(needles: tuple[str, ...], fallback: str) -> list[str]:
 
 
 def _load_text_encoder(text_encoder: str):
-    return nodes.CLIPLoader().load_clip(text_encoder, "minimax", "default")[0]
+    clip = nodes.CLIPLoader().load_clip(text_encoder, "minimax", "default")[0]
+    return _validate_h3_text_encoder(clip, text_encoder)
+
+
+def _validate_h3_text_encoder(clip: Any, text_encoder: str):
+    """Reject encoders whose output contract belongs to another MiniMax model.
+
+    Music3 is also accepted by ComfyUI's ``minimax`` CLIP loader, but it is an
+    autoregressive audio encoder.  Its frame hidden state is concatenated to
+    32768 features and cannot be consumed by H3's 5120-feature Qwen bridge.
+    Detect it immediately after loading so Setup fails in milliseconds instead
+    of spending several minutes generating Music3 audio-like hidden states.
+    """
+    model = getattr(clip, "cond_stage_model", None)
+    candidates = [model, getattr(model, "model", None), getattr(model, "clip", None)]
+    identity = " ".join(
+        f"{type(value).__module__}.{type(value).__name__}"
+        for value in candidates
+        if value is not None
+    ).lower()
+    if "minimax_music" in identity or "music3" in identity:
+        raise ValueError(
+            "Easy H3 requires the MiniMax H3 Qwen3-VL-32B text encoder "
+            "(raw conditioning width 5120). The selected file is a MiniMax "
+            "Music3 audio encoder and produces width 32768. Select the H3 "
+            "Qwen3-VL-32B encoder; renamed files are supported."
+        )
+    return clip
 
 
 @dataclass
