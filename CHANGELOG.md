@@ -11,6 +11,7 @@
 - Motion Segment: 上下文窗口 without a shot md now samples reference video 1 as one whole block with context windows (it fell back to 帧窗口 before). A run split by 每段上限 continues in the same film on the next queue.
 - Setup / Setup Lite: 自动时长对齐 has a new choice 自动: align to Video 1 when a reference video is connected, else use 秒数.
 - 分镜提示词: loading or refreshing an md shows its `@aspect` and the first block's `@range` length on Setup / Setup Lite right away.
+- Preset resolutions now set the canvas's short side, as tela does: the long side follows the aspect ratio, rounded to a multiple of 32. 720P 9:16 is 736×1312 (was 736×1280), 16:9 is 1312×736; 480P → 480, 540P → 544, 1080P → 1088 short side. Custom sizes are unchanged.
 - Shot md `@relay`: a block written `@relay` opens on the previous block's latent tail instead of its decoded frames. The previous block renders 17 frames past its end and drops them; the next block opens on 22 frames of that latent held clean (picture and sound), and the held sound is released over the first audio steps. Blocks joined by `@relay` are sampled whole (no `@segment` / `@split`), at most 15 s each: split a longer stretch into several `@relay` blocks. In two-pass runs the next block continues from the 1st-pass latent. `@relay` on the first block, or a missing tail, starts the block afresh with a warning.
 - Skill zip `feihou-h3-motion-ultra-1.1.0.zip` updated (documents `@relay`).
 

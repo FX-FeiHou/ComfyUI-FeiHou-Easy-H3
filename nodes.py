@@ -93,20 +93,22 @@ ASPECT_STANDARD = "4:3"
 ASPECT_WIDESCREEN_PORTRAIT = "9:16"
 ASPECT_WIDESCREEN = "16:9"
 ASPECT_ULTRAWIDE = "21:9"
-RESOLUTION_MEGAPIXELS = {
-    RESOLUTION_360: 0.2,
-    RESOLUTION_416: 0.3,
-    RESOLUTION_480: 0.4,
-    RESOLUTION_540: 0.5,
-    RESOLUTION_640: 0.7,
-    RESOLUTION_720: 0.9,
-    RESOLUTION_768: 1.0,
-    RESOLUTION_832: 1.2,
-    RESOLUTION_928: 1.5,
-    RESOLUTION_1024: 1.8,
-    RESOLUTION_1080: 2.0,
+# Short side of the canvas, as tela sizes it: the long side follows the aspect
+# ratio, rounded to the H3 multiple of 32 (720P 9:16 -> 736x1312).
+RESOLUTION_SHORT_SIDES = {
+    RESOLUTION_360: 352,
+    RESOLUTION_416: 416,
+    RESOLUTION_480: 480,
+    RESOLUTION_540: 544,
+    RESOLUTION_640: 640,
+    RESOLUTION_720: 736,
+    RESOLUTION_768: 768,
+    RESOLUTION_832: 832,
+    RESOLUTION_928: 928,
+    RESOLUTION_1024: 1024,
+    RESOLUTION_1080: 1088,
 }
-RESOLUTIONS = (*RESOLUTION_MEGAPIXELS, RESOLUTION_CUSTOM)
+RESOLUTIONS = (*RESOLUTION_SHORT_SIDES, RESOLUTION_CUSTOM)
 REFERENCE_SIZE_SEARCH_RADIUS = 16
 ASPECT_RATIOS = {
     ASPECT_SQUARE: (1, 1),
@@ -3469,11 +3471,11 @@ def _canvas_dimensions(resolution: str, aspect_ratio: str, custom_width: int, cu
     if str(resolution) == RESOLUTION_CUSTOM:
         return _align_canvas_dimension(custom_width), _align_canvas_dimension(custom_height)
 
-    megapixels = RESOLUTION_MEGAPIXELS.get(str(resolution), RESOLUTION_MEGAPIXELS[RESOLUTION_480])
+    side = RESOLUTION_SHORT_SIDES.get(str(resolution), RESOLUTION_SHORT_SIDES[RESOLUTION_480])
     ratio_w, ratio_h = ASPECT_RATIOS.get(str(aspect_ratio), ASPECT_RATIOS[ASPECT_WIDESCREEN])
-    total_pixels = megapixels * 1024 * 1024
-    scale = math.sqrt(total_pixels / (ratio_w * ratio_h))
-    return _align_canvas_dimension(ratio_w * scale), _align_canvas_dimension(ratio_h * scale)
+    if ratio_w >= ratio_h:
+        return _align_canvas_dimension(side * ratio_w / ratio_h), side
+    return side, _align_canvas_dimension(side * ratio_h / ratio_w)
 
 
 def _frame_length(seconds: float, fps: float, round_up: bool = False) -> int:
