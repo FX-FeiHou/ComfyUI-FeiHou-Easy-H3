@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.9
+
+- New node **FeiHou Easy H3 Setup Lite** (`FeiHouEasyH3SetupLite`): a Setup for person replacement / motion transfer with a tela-style prompt box. It takes media from Media or Media Bridge through `h3_media`, keeps the 制作包分镜 input (a shot md drives prompt, length and aspect per block), and has no RefMod input. Outputs: `model`, `h3_context`.
+  - Under the prompt box, every connected `<Picture N>` is a tag: orange 未填 / green 已填. A click opens a card for the person's look (type, hair, clothes …) or the picture's environment (place, time, light …), with quick picks; a picture can be marked as the background. Videos and audio tags insert their tag at the cursor. Tags show one row by default; "+N 展开" opens the rest, and more tags take room from the prompt box instead of lengthening the node.
+  - Tools: 模板 (built-in person-replacement / motion-transfer templates and your own saved ones), 反向 (negative prompt, used only when cfg > 1), 自动补齐, 预览.
+  - 自动补齐: a one-line prompt such as `把 <Video 1> 里的人换成 <Picture 1> 里的人` is filled into H3's six sections by fixed rules with the look and environment cards (no LLM call). A prompt that is already six-section is sent unchanged. With the Motion Segment's 参考视频原声 set to 不送入模型 the filled prompt names no `<Audio 1>`.
+  - Defaults: reference mode, 720P, 自动时长对齐 = 自动.
+- The negative prompt rides on `h3_context`: Motion Segment's single pass and the 1st Sample Enhancer (when its own negative is empty) use it when cfg > 1. Other Setups leave it empty.
+- Motion Segment: 上下文窗口 without a shot md now samples reference video 1 as one whole block with context windows (it fell back to 帧窗口 before). A run split by 每段上限 continues in the same film on the next queue.
+- Setup / Setup Lite: 自动时长对齐 has a new choice 自动: align to Video 1 when a reference video is connected, else use 秒数.
+- 分镜提示词: loading or refreshing an md shows its `@aspect` and the first block's `@range` length on Setup / Setup Lite right away.
+- Shot md `@relay`: a block written `@relay` opens on the previous block's latent tail instead of its decoded frames. The previous block renders 17 frames past its end and drops them; the next block opens on 22 frames of that latent held clean (picture and sound), and the held sound is released over the first audio steps. Blocks joined by `@relay` are sampled whole (no `@segment` / `@split`), at most 15 s each: split a longer stretch into several `@relay` blocks. In two-pass runs the next block continues from the 1st-pass latent. `@relay` on the first block, or a missing tail, starts the block afresh with a warning.
+- Skill zip `feihou-h3-motion-ultra-1.1.0.zip` updated (documents `@relay`).
+
 ## v1.8
 
 - Ported back from the RH edition:

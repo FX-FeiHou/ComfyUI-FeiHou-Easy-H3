@@ -27,7 +27,7 @@ from .production_pack import FeiHouEasyH3ProductionPackLoader
 from .shot_prompts import FeiHouEasyH3ShotPrompts
 from .production_continuation import FeiHouEasyH3ContinueOut
 from .face_refine import FeiHouEasyH3FaceRefine
-from .split_nodes import FeiHouEasyH3Media, FeiHouEasyH3MediaBridge, FeiHouEasyH3Setup
+from .split_nodes import FeiHouEasyH3Media, FeiHouEasyH3MediaBridge, FeiHouEasyH3Setup, FeiHouEasyH3SetupLite
 from .dual_sample import FeiHouEasyH3SampleEnhancer1st, FeiHouEasyH3SampleEnhancer2nd
 from .motion_transfer import FeiHouEasyH3MotionCollect, FeiHouEasyH3MotionPreprocess, FeiHouEasyH3MotionSegment
 
@@ -44,6 +44,7 @@ NODE_CLASS_MAPPINGS = {
     "FeiHouEasyH3Media": FeiHouEasyH3Media,
     "FeiHouEasyH3MediaBridge": FeiHouEasyH3MediaBridge,
     "FeiHouEasyH3Setup": FeiHouEasyH3Setup,
+    "FeiHouEasyH3SetupLite": FeiHouEasyH3SetupLite,
     "FeiHouEasyH3ContinueOut": FeiHouEasyH3ContinueOut,
     "FeiHouEasyH3Output": FeiHouEasyH3Output,
     "FeiHouEasyH3DurationCrop": FeiHouEasyH3DurationCrop,
@@ -68,6 +69,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "FeiHouEasyH3Media": "FeiHou Easy H3 Media",
     "FeiHouEasyH3MediaBridge": "FeiHou Easy H3 Media Bridge（媒体桥接）",
     "FeiHouEasyH3Setup": "FeiHou Easy H3 Setup",
+    "FeiHouEasyH3SetupLite": "FeiHou Easy H3 Setup Lite",
     "FeiHouEasyH3ContinueOut": "FeiHou Easy H3 接续合并",
     "FeiHouEasyH3Output": "FeiHou Easy H3 Output",
     "FeiHouEasyH3DurationCrop": "FeiHou Easy H3 Digital Human/MV Duration Crop",

@@ -53,6 +53,7 @@ from . import media_options
 from . import refmod_compat
 from . import remake as remake_mode
 from . import timed_prompt
+from . import prompt_fill
 from .production_pack import SHOT_TYPE, register_routes as register_production_pack_routes
 from .shot_prompts import register_routes as register_shot_md_routes
 
@@ -1856,6 +1857,7 @@ def _register_prompt_optimizer_route() -> bool:
 
     register_production_pack_routes(routes, _is_loopback_web_request)
     register_shot_md_routes(routes, _is_loopback_web_request, _remote_access_enabled)
+    prompt_fill.register_routes(routes)
 
     @routes.get("/feihou_easy_h3/media/probe")
     async def _probe_media(request):
@@ -2614,6 +2616,8 @@ class MiniMaxH3Context:
     motion_placeholder: bool = False
     # H3 动作迁移预处理 (dict or None): remake, face_blur (None / 1-5 / "auto"), face_detector.
     motion_preprocess: Any = None
+    # Setup Lite 的反向提示词：一采 / Dual Sample 1st 的 negative_prompt 为空时用它（仅 cfg > 1 生效）。
+    negative_prompt: str = ""
 
 
 @dataclass(frozen=True)
@@ -3107,7 +3111,7 @@ def _window_reference_audio(audio: Mapping, start: float, end: float) -> Mapping
 
 
 
-DURATION_ALIGNMENT_OPTIONS = ("off", "video1", "video2", "video3", "audio1", "audio2", "audio3")
+DURATION_ALIGNMENT_OPTIONS = ("off", "auto", "video1", "video2", "video3", "audio1", "audio2", "audio3")
 
 
 def _duration_alignment(value: Any) -> str:
@@ -3119,6 +3123,8 @@ def _duration_alignment(value: Any) -> str:
     compact = "".join(str(value).strip().lower().split()).replace("_", "").replace("-", "")
     if compact in {"", "off", "none", "false", "0", "关闭", "关闭对齐"}:
         return "off"
+    if compact in {"auto", "自动"}:
+        return "auto"
     legacy = {
         "true": "audio1", "1": "audio1",
         "audio": "audio1", "参考音频对齐": "audio1", "referenceaudio": "audio1",
@@ -3131,6 +3137,13 @@ def _duration_alignment(value: Any) -> str:
         kind = "video" if match.group(1) in {"video", "视频"} else "audio"
         return f"{kind}{match.group(2)}"
     return "off"
+
+
+def _resolve_auto_alignment(alignment: str, items) -> str:
+    """自动: align to reference video 1 when one is connected, else keep the 秒数 setting."""
+    if alignment != "auto":
+        return alignment
+    return "video1" if any(getattr(item, "media_type", "") == "video" for item in items) else "off"
 
 
 def _alignment_source(alignment: str) -> tuple[str, int] | None:
@@ -3975,7 +3988,7 @@ class FeiHouEasyH3:
                 "aspect_ratio": (list(ASPECT_RATIOS), {"default": ASPECT_WIDESCREEN}),
                 "width": ("INT", {"default": 1344, "min": 32, "max": nodes.MAX_RESOLUTION, "step": 32}),
                 "height": ("INT", {"default": 768, "min": 32, "max": nodes.MAX_RESOLUTION, "step": 32}),
-                "audio_duration_auto": (list(DURATION_ALIGNMENT_OPTIONS), {"default": "off", "tooltip": "自动时长对齐：按所选参考视频/音频的时间截取时长生成；对齐视频时输出该视频的音频，对齐音频时输出该音频。关闭时保持原逻辑。"}),
+                "audio_duration_auto": (list(DURATION_ALIGNMENT_OPTIONS), {"default": "off", "tooltip": "自动时长对齐：自动 = 有参考视频就对齐视频 1，没有就按秒数；按所选参考视频/音频的时间截取时长生成；对齐视频时输出该视频的音频，对齐音频时输出该音频。关闭时保持原逻辑。"}),
                 "seconds": ("FLOAT", {"default": 10.0, "min": MIN_SECONDS, "max": MAX_SECONDS, "step": 0.1}),
                 "advanced": ("BOOLEAN", {"default": False}),
                 "fps": ("FLOAT", {"default": 24.0, "min": 1.0, "max": 120.0, "step": 1.0}),
@@ -4092,6 +4105,31 @@ class FeiHouEasyH3:
         if role == KEYFRAME_LAST:
             return images[1], images[0]
         return images[0], images[1]
+
+    @staticmethod
+    def _lite_fill_prompt(prompt, items, fill: dict):
+        """Setup Lite: fill a one-line prompt into six sections with the node's look cards."""
+        if not fill.get("enabled"):
+            return prompt
+        images = sum(1 for item in items if item.media_type == "image")
+        videos = sum(1 for item in items if item.media_type == "video")
+        audios = sum(1 for item in items if item.media_type == "audio")
+        for item in items:
+            if item.media_type != "video":
+                continue
+            try:
+                audios += 1 if _video_parts(item.value)[1] is not None else 0
+            except ValueError:
+                continue
+        if fill.get("no_audio"):
+            audios = 0      # 动作迁移分段「参考视频原声：不送入模型」
+        full = prompt_fill.expand(str(prompt or ""), images, videos, audios, fill.get("looks"))
+        if full is None:
+            if not prompt_fill.is_six_section(str(prompt or "")):
+                logging.info("Easy H3 Setup Lite: 没有补齐（需要至少一张人物图和一段参考视频），提示词原样发送")
+            return prompt
+        logging.info("Easy H3 Setup Lite: 提示词已按固定规则补齐成六段式（%d 图 / %d 视频 / %d 音频）", images, videos, audios)
+        return full
 
     @staticmethod
     def _passthrough_context(h3_bundle, items, width, height, fps, streamed_attention):
@@ -4272,6 +4310,10 @@ class FeiHouEasyH3:
             # reference video still gives Motion Collect the timeline and source audio.
             items = [item for item in items if item.media_type != "video"]
             logging.info("Easy H3: 分镜写了 @video none，本块不送参考视频（只编码图片和音频）")
+        lite_fill = kwargs.get("_lite_fill")
+        if isinstance(lite_fill, dict) and mode == MODE_REFERENCE:
+            # Setup Lite 自动补齐: needs the real media counts, so it runs here.
+            prompt = cls._lite_fill_prompt(prompt, items, lite_fill)
         if mode == MODE_REFERENCE:
             _validate_reference_media_transport(prompt, items, refmods)
             if production_shot is not None:
@@ -4302,7 +4344,7 @@ class FeiHouEasyH3:
         if refmod_data:
             reference_map = refmod_compat.reference_map(refmod_data[0], refmod_data[2])
             logging.info("Easy H3 RefMod reference map:\n%s", reference_map)
-        alignment = _duration_alignment(audio_duration_auto)
+        alignment = _resolve_auto_alignment(_duration_alignment(audio_duration_auto), items)
         audio_duration_enabled = alignment != "off"
         requested_audio_seconds = 0.0
         if audio_duration_enabled:

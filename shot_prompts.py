@@ -205,6 +205,8 @@ class Shot:
     segmentation: tuple = ()
     # @mode (this block, else the md header): "" = not written, "off" or "swap".
     mode: str = ""
+    # @relay: joined to the previous block by its latent tail (held clean), not by @continue.
+    relay: bool = False
 
     @property
     def seconds(self) -> float:
@@ -618,6 +620,10 @@ def parse_shot_prompts(text: str) -> list[Shot]:
         if continues and not shots:
             LOGGER.warning("Easy H3 shot prompts: 第 %d 行的 @continue 没有上一块，已忽略", sentinel_line)
             continues = False
+        relay = "relay" in directives and _flag(directives.get("relay", ""))
+        if relay and not shots:
+            LOGGER.warning("Easy H3 shot prompts: 第 %d 行的 @relay 写在第一块，前面没有可接的块，已忽略", sentinel_line)
+            relay = False
         pictures = _pictures(directives.get("pictures", ""), f"第 {sentinel_line} 行")
         pictures_explicit = "pictures" in directives
         splits = _splits(directives.get("split", ""), start, end, f"第 {sentinel_line} 行：分镜 {index}")
@@ -671,12 +677,12 @@ def parse_shot_prompts(text: str) -> list[Shot]:
         segmentation = header_segmentation or ()
         for key in SEGMENTATION_KEYS & set(directives):
             segmentation = tuple(_segmentation_value(directives[key], f"第 {sentinel_line} 行：分镜 {index}").items())
-        unknown = (set(directives) - {"range", "pictures", "continue", "split"} - PASSTHROUGH_KEYS - SOUND_KEYS
+        unknown = (set(directives) - {"range", "pictures", "continue", "split", "relay"} - PASSTHROUGH_KEYS - SOUND_KEYS
                    - VIDEO_KEYS - FIRST_KEYS - TRANSITION_KEYS - FACE_BLUR_KEYS - BLUR_PEOPLE_KEYS - ASPECT_KEYS - SEGMENTATION_KEYS - MODE_KEYS)
         if unknown:
             LOGGER.warning("Easy H3 shot prompts: 第 %d 行忽略未知字段 %s", sentinel_line, ", ".join(sorted(unknown)))
         shots.append(Shot(index=index, start=start, end=end, prompt=normalize_prompt_tags(prompt, index),
-                          pictures=pictures, pictures_explicit=pictures_explicit, continues=continues,
+                          pictures=pictures, pictures_explicit=pictures_explicit, continues=continues, relay=relay,
                           passthrough=passthrough, splits=splits, sound=sound, hold=hold, video=video,
                           first_picture=first_picture, crossfade=crossfade, audio_window=audio_window, face_blur=face_blur,
                           blur_people=blur_people, aspect=aspect,
@@ -1356,6 +1362,30 @@ def load_held(series: str, block: int):
     return frames, audio
 
 
+def relay_path(series: str, block: int) -> str:
+    return os.path.join(series_directory(series), f"relay_{int(block):03d}.pt")
+
+
+def save_relay(series: str, block: int, data: dict) -> str:
+    """Keep the latent tail a block hands to an @relay block."""
+    import torch
+
+    path = relay_path(series, block)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    torch.save(data, path)
+    return path
+
+
+def load_relay(series: str, block: int):
+    """The latent tail saved by ``block`` for the next (@relay) block, or None."""
+    import torch
+
+    try:
+        return torch.load(relay_path(series, block), map_location="cpu", weights_only=True)
+    except (OSError, RuntimeError, ValueError, EOFError):
+        return None
+
+
 def load_tail(series: str, block: int):
     """Load a saved block tail as IMAGE frames, or None when it is not on disk."""
     import numpy as np
@@ -1382,7 +1412,7 @@ def _next_block(block: int, total: int, is_last: bool, picks: list[int] | None =
 
 def shot_payload(shot: Shot, total: int, markdown_fingerprint: str, series: str,
                  is_last: bool | None = None, picks: list[int] | None = None,
-                 next_crossfade: int = 0) -> dict[str, Any]:
+                 next_crossfade: int = 0, next_relay: bool = False) -> dict[str, Any]:
     """The production-shot dict Setup already understands, plus the motion window.
 
     ``next_crossfade``: the block run after this one opens with a cross-fade of that many frames."""
@@ -1433,6 +1463,9 @@ def shot_payload(shot: Shot, total: int, markdown_fingerprint: str, series: str,
             "crossfade": int(shot.crossfade),
             # Frames the next block cross-fades over: this block holds them back (0 = none).
             "crossfade_next": int(next_crossfade),
+            # @relay: this block opens on the previous block's latent tail; relay_next: the next block does.
+            "relay": bool(shot.relay),
+            "relay_next": bool(next_relay),
             # @audio 分块: Setup cuts every audio card to this block's range.
             "audio_window": bool(shot.audio_window),
             # @face_blur: this block's source-face blur for H3 动作迁移预处理 ("" = the node's setting).
@@ -1566,11 +1599,14 @@ class FeiHouEasyH3ShotPrompts:
         shot = shots[block - 1]
         if fresh and shot.continues:
             shot = replace(shot, continues=False)
+        if fresh and shot.relay:
+            shot = replace(shot, relay=False)
         # The film ends at its last block, a filtered run at its last pick.
         is_last = (block >= max(picks)) if picks else (block >= total)
         following = _next_block(block, total, is_last, picks)
         next_crossfade = shots[block].crossfade if following == block + 1 and block < total else 0
-        payload = shot_payload(shot, total, markdown_fingerprint, series, is_last, picks, next_crossfade)
+        next_relay = bool(shots[block].relay) if following == block + 1 and block < total else False
+        payload = shot_payload(shot, total, markdown_fingerprint, series, is_last, picks, next_crossfade, next_relay)
         if restart:
             # Motion Segment drops a half-finished run of this block (same film and block
             # when the user set 镜号 to the block an interrupted run stopped in).

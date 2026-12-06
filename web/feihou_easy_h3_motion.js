@@ -14,7 +14,7 @@ const START_MANUAL = "手动设置";
 const LEGACY_STARTS = { "自动续接": START_SEQUENCE, "从头开始": START_SEQUENCE };
 
 function setups() {
-  return (app.graph?._nodes || []).filter((node) => node.type === "FeiHouEasyH3Setup");
+  return (app.graph?._nodes || []).filter((node) => node.type === "FeiHouEasyH3Setup" || node.type === "FeiHouEasyH3SetupLite");
 }
 
 // @aspect of a shot md (header, else the first block that writes one): the same
@@ -39,6 +39,48 @@ function mdAspect(text) {
     if (inBlock && !first) first = value;
   }
   return header || first;
+}
+
+// Length in seconds of shot block ``block`` (1-based) from its @range, 0 when unknown.
+function parseMdTime(text) {
+  const parts = String(text || "").trim().split(/[:：]/).map(Number);
+  if (!parts.length || parts.some((part) => !Number.isFinite(part))) return NaN;
+  return parts.reduce((total, part) => total * 60 + part, 0);
+}
+
+function mdBlockSeconds(text, block = 1) {
+  let index = 0;
+  for (const line of String(text || "").split(/\r?\n/)) {
+    if (/^\s*=+\s*FEIHOU_SHOT\s+\d+\s*=+\s*$/i.test(line)) {
+      index += 1;
+      continue;
+    }
+    if (index !== block) continue;
+    const match = line.match(/^\s*@(?:range|时间|时间段)(?:\s+|\s*[:：=]\s*)(\S+)\s*[-–~～至到]\s*(\S+)\s*$/i);
+    if (!match) continue;
+    const seconds = parseMdTime(match[2]) - parseMdTime(match[1]);
+    return Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 100) / 100 : 0;
+  }
+  return 0;
+}
+
+// Show the first block to run (镜号, else block 1) as Setup's 秒数.
+function showSetupSeconds(seconds) {
+  if (!(seconds > 0)) return 0;
+  for (const setup of setups()) {
+    const widget = setup.widgets?.find((item) => item?.name === "seconds");
+    if (!widget || Number(widget.value) === seconds) continue;
+    widget.value = seconds;
+    if (widget._state) widget._state.value = seconds;
+    setup.setDirtyCanvas?.(true, true);
+  }
+  return seconds;
+}
+
+function showMdSetup(node, text) {
+  showSetupAspect(mdAspect(text));
+  const number = node?.widgets?.find((widget) => widget?.name === "shot_numbers")?.value;
+  showSetupSeconds(mdBlockSeconds(text, firstShotNumber(number) || 1));
 }
 
 // Put the md's aspect ratio on Setup's 画幅比例, so the node shows what the run
@@ -242,7 +284,7 @@ function applyMarkdown(node, text, name, { path = "", handle = null } = {}) {
     void saveHandle(node, handle);
   }
   setButtonLabel(node, name);
-  showSetupAspect(mdAspect(text));
+  showMdSetup(node, text);
   console.info(`[Easy H3] 已载入分镜 md：${path || name}（${text.length} 字符）`);
   return true;
 }
@@ -314,7 +356,7 @@ async function refreshMarkdown(node) {
     return;
   }
   setButtonLabel(node, name);
-  showSetupAspect(mdAspect(text));
+  showMdSetup(node, text);
   if (promptWidget(node)?.value === text) {
     notify("info", `${name} 没有变化。`);
     return;

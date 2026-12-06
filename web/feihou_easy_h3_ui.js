@@ -11,6 +11,9 @@ const NODE_CLASS = "FeiHouEasyH3";
 // Split edition: media gallery node + setup node (all other behaviour shared).
 const MEDIA_CLASS = "FeiHouEasyH3Media";
 const CORE_CLASS = "FeiHouEasyH3Setup";
+// Setup Lite: Setup with a tela-style prompt box (person swap / motion transfer only).
+const LITE_CLASS = "FeiHouEasyH3SetupLite";
+const LITE_TITLE = "FeiHou Easy H3 Setup Lite";
 // Setup has no widgets beyond the main node's; continuation lives in the
 // separate FeiHou Easy H3 Continuous node.
 const CONTINUOUS_SETUP_WIDGET_NAMES = [];
@@ -213,6 +216,7 @@ const TEXT = {
 const OPTION_DEFS = {
     audio_duration_auto: {
         off: ZH_BROWSER ? "关闭" : "Off",
+        auto: ZH_BROWSER ? "自动" : "Auto",
         video1: ZH_BROWSER ? "对齐Video1" : "Align Video 1",
         video2: ZH_BROWSER ? "对齐Video2" : "Align Video 2",
         video3: ZH_BROWSER ? "对齐Video3" : "Align Video 3",
@@ -367,11 +371,16 @@ function plainCopy(value) {
 
 function isTarget(node) {
     return nodeMatchesClass(node, NODE_CLASS, TEXT.mainTitle, "__feihouStandardH3EasyNodeInstalled")
-        || nodeMatchesClass(node, CORE_CLASS, CORE_TITLE, "__feihouStandardH3EasyNodeInstalled");
+        || isCoreNode(node);
 }
 
 function isCoreNode(node) {
-    return nodeMatchesClass(node, CORE_CLASS, CORE_TITLE, "__feihouStandardH3EasyNodeInstalled");
+    return nodeMatchesClass(node, CORE_CLASS, CORE_TITLE, "__feihouStandardH3EasyNodeInstalled")
+        || isLiteNode(node);
+}
+
+function isLiteNode(node) {
+    return nodeMatchesClass(node, LITE_CLASS, "", "__feihouStandardH3EasyNodeInstalled");
 }
 
 function isMediaNode(node) {
@@ -593,16 +602,24 @@ function localizeNodeInstance(node) {
     if (!isTarget(node)) return;
     // Upgrade old saved nodes by appending a socket, never by inserting a
     // serialized widget or shifting any existing input/link index.
+    const lite = isLiteNode(node);
+    if (lite) {
+        // Setup Lite has no RefMod socket, and no 负面 output (an older build had one).
+        const refmods = (node.inputs || []).findIndex((input) => input.name === "refmods");
+        if (refmods >= 0) node.removeInput?.(refmods);
+        const negative = (node.outputs || []).findIndex((output) => output.name === "negative");
+        if (negative >= 0) node.removeOutput?.(negative);
+    }
     if (!(node.inputs || []).some((input) => input.name === "production_shot")) {
         node.addInput?.("production_shot", "FEIHOU_H3_PRODUCTION_SHOT");
     }
     if (!(node.inputs || []).some((input) => input.name === "prompt")) {
         node.addInput?.("prompt", "STRING", { widget: { name: "prompt" } });
     }
-    if (!(node.inputs || []).some((input) => input.name === "refmods")) {
+    if (!lite && !(node.inputs || []).some((input) => input.name === "refmods")) {
         node.addInput?.("refmods", "H3_REF_MODS");
     }
-    node.title = isCoreNode(node) ? CORE_TITLE : TEXT.mainTitle;
+    node.title = lite ? LITE_TITLE : isCoreNode(node) ? CORE_TITLE : TEXT.mainTitle;
     const labels = { mode: TEXT.mode, prompt: TEXT.prompt, resolution: TEXT.resolution, aspect_ratio: TEXT.aspectRatio, width: TEXT.width, height: TEXT.height, audio_duration_auto: TEXT.audioDurationAuto, seconds: TEXT.seconds, advanced: TEXT.advanced, force_offload: TEXT.forceOffload, low_vram_streamed_attention: TEXT.lowVramStreamedAttention, reference_text_only: TEXT.referenceTextOnly, prompt_optimizer_enabled: TEXT.promptOptimizerEnabled, prompt_optimizer_provider: TEXT.promptOptimizerProvider, prompt_optimizer_scene_guide: TEXT.promptOptimizerSceneGuide, fps: TEXT.fps, keyframe_role: TEXT.keyframeRole, ref_image_size: TEXT.refImageSize, reference_mention_mode: TEXT.referenceMentionMode };
     for (const widget of node.widgets || []) {
         if (labels[widget.name]) widget.label = labels[widget.name];
@@ -656,7 +673,7 @@ function asBoolean(value, fallback = false) {
 }
 
 function isReferenceMode(node) {
-    if (isMediaNode(node)) return true;
+    if (isMediaNode(node) || isLiteNode(node)) return true;
     return canonicalOption("mode", getWidgetValue(node, "mode", MODE_IMAGE)) === MODE_REFERENCE;
 }
 
@@ -665,10 +682,12 @@ function isCustomResolution(node) {
 }
 
 function isAdvancedEnabled(node) {
+    if (isLiteNode(node)) return false;
     return asBoolean(getWidgetValue(node, "advanced", false));
 }
 
 function referenceMentionMode(node) {
+    if (isLiteNode(node)) return "index";
     const value = canonicalOption("reference_mention_mode", getWidgetValue(node, "reference_mention_mode", "index"));
     return value === "index" ? "index" : "filename";
 }
@@ -2537,6 +2556,10 @@ function refreshMentionPreviews() {
             continue;
         }
         const options = mentionOptions(node);
+        if (isLiteNode(node)) renderLiteBar(node, options);
+        if (durationAlignment(getWidgetValue(node, "audio_duration_auto", "off")) === "auto" && syncAudioDurationAuto(node)) {
+            node.setDirtyCanvas?.(true, true);
+        }
         const currentMode = referenceMentionMode(node);
         for (const chip of node.__h3Editor?.querySelectorAll?.(".h3-mention-chip") || []) {
             const sourceId = chip.dataset.sourceId ? Number(chip.dataset.sourceId) : null;
@@ -4134,6 +4157,7 @@ function syncModeWidgets(node, { adjustHeight = true } = {}) {
         setConditionalWidgetVisible(node, getWidget(node, "aspect_ratio"), !isCustomResolution(node), { adjustHeight }),
         setConditionalWidgetVisible(node, getWidget(node, "width"), isCustomResolution(node), { adjustHeight }),
         setConditionalWidgetVisible(node, getWidget(node, "height"), isCustomResolution(node), { adjustHeight }),
+        ...(isLiteNode(node) ? LITE_HIDDEN_WIDGETS.map(name => setConditionalWidgetVisible(node, getWidget(node, name), false, { adjustHeight })) : []),
     ].some(Boolean);
     if (changed) {
         refreshVueNodeWidgets(node);
@@ -4149,6 +4173,7 @@ function durationAlignment(value) {
     if (value === false || value == null) return "off";
     const compact = String(value).trim().toLowerCase().replace(/[\s_-]+/g, "");
     if (["", "off", "none", "false", "0", "关闭", "关闭对齐"].includes(compact)) return "off";
+    if (["auto", "自动"].includes(compact)) return "auto";
     const legacy = {
         "true": "audio1", "1": "audio1", audio: "audio1", "参考音频对齐": "audio1", referenceaudio: "audio1",
         video: "video1", "参考视频对齐": "video1", referencevideo: "video1",
@@ -4159,10 +4184,22 @@ function durationAlignment(value) {
     return "off";
 }
 
+// 自动: align to Video 1 when the node has a reference video, else keep 秒数 editable.
+function resolveAutoAlignment(node, alignment) {
+    if (alignment !== "auto") return alignment;
+    let hasVideo = false;
+    try {
+        hasVideo = isReferenceMode(node) && mentionOptions(node).some(option => option?.type === "video");
+    } catch (error) {
+        hasVideo = false;
+    }
+    return hasVideo ? "video1" : "off";
+}
+
 function syncAudioDurationAuto(node) {
     const secondsWidget = getWidget(node, "seconds");
     if (!secondsWidget) return false;
-    const alignment = durationAlignment(getWidgetValue(node, "audio_duration_auto", "off"));
+    const alignment = resolveAutoAlignment(node, durationAlignment(getWidgetValue(node, "audio_duration_auto", "off")));
     const enabled = alignment !== "off";
     const wasDisabled = Boolean(secondsWidget.__h3AudioDurationAutoDisabled);
     secondsWidget.__h3AudioDurationAutoDisabled = enabled;
@@ -5491,6 +5528,10 @@ function ensurePromptEditor(node) {
     // layouts distribute height per DOM widget, so separate widgets can leave
     // blank space or overlap while their inner content scales.
     workbench.append(wrap);
+    if (isLiteNode(node)) {
+        optimizeButton.style.display = "none";
+        ensureLiteBar(node);
+    }
     node.__h3DomWidget = null;
     syncEditorMode(node);
     syncEmbeddedMediaResponsiveLayout(node, { resetBaseline: true });
@@ -6731,7 +6772,8 @@ function ensureCorePromptHost(node) {
         serialize: false,
         margin: 0,
         getMinHeight: () => EMBEDDED_MEDIA_LAYOUT.promptMin
-            + EMBEDDED_MEDIA_LAYOUT.workbenchPaddingTop + EMBEDDED_MEDIA_LAYOUT.promptBottomGap,
+            + EMBEDDED_MEDIA_LAYOUT.workbenchPaddingTop + EMBEDDED_MEDIA_LAYOUT.promptBottomGap
+            + (node.__h3LiteBar?.isConnected ? node.__h3LiteBar.offsetHeight + 8 : 0),
         afterResize: () => {
             if (isVueNodesMode()) return;
             syncEmbeddedMediaResponsiveLayout(node);
@@ -6903,7 +6945,7 @@ function applyFreshNodeDefaults(node) {
 }
 
 function installNode(nodeType, nodeData) {
-    if (nodeData?.name !== NODE_CLASS && nodeData?.name !== CORE_CLASS) return;
+    if (nodeData?.name !== NODE_CLASS && nodeData?.name !== CORE_CLASS && nodeData?.name !== LITE_CLASS) return;
     // Strip the virtual-wire transport fields from every frontend definition
     // before a node instance can be constructed. Execution still receives
     // them through the prompt patch and the Python INPUT_TYPES declaration.
@@ -8004,3 +8046,578 @@ app.registerExtension({
         installMediaBridgeNode(nodeType, nodeData);
     },
 });
+
+// ============================================================ Setup Lite
+// tela-style prompt box: a row of media tags (click a <Picture N> to fill its
+// appearance / environment card), a tool row (模板 / 反向 / 自动补齐 / 预览).
+// Looks live in the hidden `looks` widget as JSON keyed by picture number; the
+// backend (prompt_fill.py) fills a one-line prompt into six sections at run time.
+const LITE_HIDDEN_WIDGETS = ["mode", "advanced", "auto_fill", "negative_prompt", "looks"];
+const LITE_TPL_KEY = "feihou_h3_lite_templates";
+const LITE_LOOK_FIELDS = [["who", "类型", "女人 / 男人 / 女孩 / 男孩 / 动物 / 机器人…"], ["hair", "发型", "例如：齐刘海短发、高马尾"], ["hairColor", "发色", "例如：浅棕色"],
+    ["top", "上衣", "例如：米色针织开衫"], ["bottom", "下装", "例如：暗红格子百褶裙"], ["acc", "配饰", "例如：金色蝴蝶结、眼镜"], ["other", "其他", "鞋、袜子、体型、肤色等，可不填"]];
+const LITE_ENV_FIELDS = [["place", "地点", "例如：医院病房、海边、咖啡馆"], ["time", "时间", "例如：黄昏"], ["weather", "天气", "例如：晴天"],
+    ["light", "光线", "例如：柔和的窗光、暖色灯光"], ["mood", "氛围", "例如：温馨、安静"], ["envOther", "其他", "地面、墙面、主要物件、颜色等，可不填"]];
+const LITE_OPTIONS = {
+    who: ["女人", "男人", "女孩", "男孩", "猫", "狗", "机器人"],
+    hair: ["长直发", "长卷发", "短发", "波波头", "齐刘海", "高马尾", "双马尾", "丸子头", "寸头", "光头"],
+    hairColor: ["黑色", "深棕色", "浅棕色", "金色", "银白色", "红色", "粉色", "蓝色"],
+    top: ["白色T恤", "衬衫", "针织开衫", "毛衣", "卫衣", "西装外套", "夹克", "吊带", "连衣裙"],
+    bottom: ["牛仔裤", "长裤", "短裤", "短裙", "百褶裙", "长裙", "西裤"],
+    acc: ["眼镜", "墨镜", "帽子", "耳环", "项链", "发夹", "蝴蝶结", "围巾"],
+    other: ["运动鞋", "高跟鞋", "靴子", "过膝袜", "丝袜", "白皙皮肤", "身材高挑"],
+    place: ["卧室", "客厅", "办公室", "教室", "咖啡馆", "医院病房", "街道", "公园", "海边", "森林", "舞台", "摄影棚"],
+    time: ["清晨", "白天", "黄昏", "夜晚"],
+    weather: ["晴天", "阴天", "下雨", "下雪", "起雾"],
+    light: ["自然光", "柔和的窗光", "暖色灯光", "冷色灯光", "霓虹灯", "逆光", "舞台灯光"],
+    mood: ["温馨", "明亮清新", "安静", "热闹", "梦幻", "冷峻", "复古", "赛博朋克"],
+    envOther: ["木地板", "白墙", "落地窗", "绿植", "雨后的湿地面"],
+};
+const LITE_MULTI = { hair: 1, top: 1, acc: 1, other: 1, light: 1, mood: 1, envOther: 1 };
+const LITE_ICONS = {
+    image: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>',
+    video: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>',
+    audio: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+    doc: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
+    minus: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
+    spark: '<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>',
+    pen: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+    up: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',
+};
+let liteTemplateCache = null;
+
+const liteEsc = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const liteParts = (value) => String(value || "").split(/[、，,]\s*/).map(x => x.trim()).filter(Boolean);
+const liteFilled = (look, fields) => !!look && fields.some(([key]) => String(look[key] || "").trim());
+const liteHasPerson = (look) => liteFilled(look, LITE_LOOK_FIELDS);
+const liteHasEnv = (look) => liteFilled(look, LITE_ENV_FIELDS) || !!(look && look.scene);
+const liteLookLine = (look) => [...LITE_LOOK_FIELDS, ...LITE_ENV_FIELDS].map(([key]) => String(look?.[key] || "").trim())
+    .filter(Boolean).concat(look?.scene ? ["背景用这张图"] : []).join("，");
+
+function liteLooks(node) {
+    try {
+        const value = JSON.parse(String(getWidgetValue(node, "looks", "{}") || "{}"));
+        return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    } catch {
+        return {};
+    }
+}
+
+function setLiteWidget(node, name, value) {
+    const widget = getWidget(node, name);
+    if (!widget) return;
+    widget.value = value;
+    if (widget._state) widget._state.value = value;
+    node.setDirtyCanvas?.(true, true);
+    app.graph?.change?.();
+}
+
+function saveLiteLooks(node, looks) {
+    const clean = {};
+    for (const [key, look] of Object.entries(looks || {})) {
+        if (!look || typeof look !== "object") continue;
+        if (liteHasPerson(look) || liteHasEnv(look) || look.scene === false) clean[key] = look;
+    }
+    setLiteWidget(node, "looks", JSON.stringify(clean));
+}
+
+function litePromptText(node) {
+    if (node.__h3Editor) syncPromptFromEditor(node, false);
+    return String(getWidgetValue(node, "prompt", "") || "");
+}
+
+function setLitePrompt(node, text) {
+    const widget = getWidget(node, "prompt");
+    if (!widget) return;
+    const parts = promptPartsFromText(node, text);
+    const doc = { version: 1, text: promptDocTextFromParts(parts), parts };
+    node.properties ||= {};
+    node.properties[PROMPT_DOC_PROP] = doc;
+    widget.value = doc.text;
+    if (widget._state) widget._state.value = doc.text;
+    renderEditorFromNode(node, true);
+    pushPromptHistory(node);
+    node.setDirtyCanvas?.(true, true);
+    app.graph?.change?.();
+}
+
+function insertLiteTag(node, tag) {
+    const editor = node.__h3Editor;
+    if (!editor) return;
+    editor.focus();
+    const selection = window.getSelection?.();
+    if (selection && (!selection.rangeCount || !editor.contains(selection.anchorNode))) {
+        const range = document.createRange();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+    if (insertTextWithMentionChips(node, editor, tag)) {
+        syncPromptFromEditor(node);
+        pushPromptHistory(node);
+    }
+}
+
+function liteMediaCounts(options) {
+    const count = (type) => options.filter(item => item.type === type).length;
+    const videos = count("video");
+    // A gallery video's soundtrack becomes <Audio N> in the backend; the browser
+    // cannot tell whether a video has sound, so assume it does.
+    return { images: count("image"), videos, audios: count("audio") || (videos ? 1 : 0) };
+}
+
+function ensureLiteBar(node) {
+    const workbench = node.__feihouMediaWorkbench;
+    if (!workbench) return;
+    let bar = node.__h3LiteBar;
+    if (!bar) {
+        bar = document.createElement("div");
+        bar.className = "fh-h3-lite-bar";
+        bar.addEventListener("pointerdown", (event) => event.stopPropagation());
+        bar.addEventListener("click", (event) => onLiteBarClick(node, event));
+        bar.addEventListener("input", (event) => {
+            if (event.target?.dataset?.liteNeg) setLiteWidget(node, "negative_prompt", event.target.value);
+        });
+        bar.addEventListener("keydown", (event) => event.stopPropagation());
+        bar.addEventListener("pointerenter", () => renderLiteBar(node));
+        if (typeof ResizeObserver === "function") {
+            // Node width changes how many tags fit on the first row.
+            new ResizeObserver(() => syncLiteMore(node)).observe(bar);
+        }
+        node.__h3LiteBar = bar;
+    }
+    if (bar.parentElement !== workbench) workbench.append(bar);
+    applyNativeEditorTheme(bar);
+    renderLiteBar(node);
+}
+
+function renderLiteBar(node, options = null) {
+    const bar = node.__h3LiteBar;
+    if (!bar) return;
+    options ||= mentionOptions(node);
+    const looks = liteLooks(node);
+    const autoFill = asBoolean(getWidgetValue(node, "auto_fill", true), true);
+    node.properties ||= {};
+    const showNeg = !!node.properties.feihou_lite_show_negative;
+    const open = !!node.properties.feihou_lite_assets_open;
+    const assets = options.filter(item => ["image", "video", "audio"].includes(item.type));
+    const signature = JSON.stringify([assets.map(item => [item.tag, item.previewUrl]), looks, autoFill, showNeg, open]);
+    if (bar.__liteSignature === signature) return;
+    bar.__liteSignature = signature;
+    const chips = assets.map(item => {
+        const picture = item.type === "image" ? item.ordinal : 0;
+        const look = picture ? looks[String(picture)] : null;
+        const done = picture && (liteHasPerson(look) || liteHasEnv(look));
+        const title = picture
+            ? (done ? `已填：${liteLookLine(look)} · 点一下修改` : "点一下填写这张图的人物外貌或环境，会带进自动补齐的提示词。不填容易照抄原片")
+            : `在光标处插入 ${item.tag}`;
+        const state = picture ? (done ? "is-done" : "is-todo") : "is-insert";
+        const badge = picture ? (done ? `${LITE_ICONS.check}已填` : `${LITE_ICONS.pen}未填`) : `${LITE_ICONS.plus}插入`;
+        return `<button type="button" class="fh-lite-asset ${state}" data-lite-tag="${liteEsc(item.tag)}" ${picture ? `data-lite-look="${picture}"` : ""} title="${liteEsc(title)}">`
+            + `${LITE_ICONS[item.type] || ""}<span>${liteEsc(item.tag.slice(1, -1))}</span><em>${badge}</em></button>`;
+    }).join("");
+    bar.innerHTML = `<div class="fh-lite-assets-box ${open ? "is-open" : ""}">`
+        + `<div class="fh-lite-row fh-lite-assets">${chips || '<span class="fh-lite-empty">把 Media 节点接到 h3_media，人物图和视频会出现在这里</span>'}</div>`
+        + `<button type="button" class="fh-lite-more" data-lite-act="more" hidden></button></div>`
+        + `<div class="fh-lite-row fh-lite-tools">`
+        + `<button type="button" class="fh-lite-chip" data-lite-act="tpl" title="内置的人物替换 / 动作迁移模板，也可以把当前提示词存成模板">${LITE_ICONS.doc}<span>模板</span></button>`
+        + `<button type="button" class="fh-lite-chip ${showNeg ? "is-on" : ""}" data-lite-act="neg" title="反向提示词（仅 cfg > 1 时生效）">${LITE_ICONS.minus}<span>反向</span></button>`
+        + `<button type="button" class="fh-lite-chip ${autoFill ? "is-on" : ""}" data-lite-act="fill" title="打开后提示词只写一句话就行（例如：把 <Video 1> 里的人换成 <Picture 1> 里的人），运行时按固定规则补齐成 H3 的六段式。已经是六段式的不会再动">${LITE_ICONS.spark}<span>自动补齐</span></button>`
+        + `<button type="button" class="fh-lite-chip" data-lite-act="preview" title="看看补齐后实际送进模型的提示词">${LITE_ICONS.eye}<span>预览</span></button>`
+        + `</div>`
+        + (showNeg ? `<textarea class="fh-lite-neg" data-lite-neg="1" spellcheck="false" placeholder="反向提示词（不想出现的内容）">${liteEsc(getWidgetValue(node, "negative_prompt", ""))}</textarea>` : "");
+    // More tags (or the 反向 box) take room from the prompt box, not from the node.
+    syncLiteMore(node);
+}
+
+// Folded: one row of tags and a "+N 展开" button; unfolded: every tag and 收起.
+function syncLiteMore(node) {
+    const bar = node.__h3LiteBar;
+    const row = bar?.querySelector?.(".fh-lite-assets");
+    const more = bar?.querySelector?.(".fh-lite-more");
+    if (!row || !more) return;
+    const open = !!node.properties?.feihou_lite_assets_open;
+    const chips = [...row.querySelectorAll(".fh-lite-asset")];
+    row.style.maxHeight = "";
+    const top = chips[0]?.offsetTop ?? 0;
+    const hidden = chips.filter(chip => chip.offsetTop > top + 2);
+    more.hidden = !hidden.length;
+    if (!hidden.length) return;
+    const todo = hidden.filter(chip => chip.classList.contains("is-todo")).length;
+    if (!open) row.style.maxHeight = `${chips[0].offsetHeight}px`;
+    more.classList.toggle("has-todo", !open && todo > 0);
+    more.innerHTML = open ? `收起 ${LITE_ICONS.up}` : `+${hidden.length} 展开 ${LITE_ICONS.down}`;
+    more.title = open ? "只显示第一行素材标签"
+        : `还有 ${hidden.length} 个素材标签没显示${todo ? `，其中 ${todo} 张图还没填外貌/环境` : ""}，点一下展开`;
+}
+
+function onLiteBarClick(node, event) {
+    const button = event.target?.closest?.("button");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (button.dataset.liteLook) return openLiteLookCard(node, button, Number(button.dataset.liteLook));
+    if (button.dataset.liteTag) return insertLiteTag(node, button.dataset.liteTag);
+    const act = button.dataset.liteAct;
+    if (act === "more") {
+        node.properties ||= {};
+        node.properties.feihou_lite_assets_open = !node.properties.feihou_lite_assets_open;
+        renderLiteBar(node);
+        node.setDirtyCanvas?.(true, true);
+    } else if (act === "fill") {
+        setLiteWidget(node, "auto_fill", !asBoolean(getWidgetValue(node, "auto_fill", true), true));
+        renderLiteBar(node);
+    } else if (act === "neg") {
+        node.properties ||= {};
+        node.properties.feihou_lite_show_negative = !node.properties.feihou_lite_show_negative;
+        renderLiteBar(node);
+    } else if (act === "tpl") {
+        void openLiteTemplateMenu(node, button);
+    } else if (act === "preview") {
+        void openLitePreview(node, button);
+    }
+}
+
+function closeLitePopover() {
+    const pop = document.querySelector(".fh-lite-pop");
+    if (pop) {
+        pop.__liteClose?.();
+        pop.remove();
+    }
+}
+
+function openLitePopover(anchor, className, html) {
+    closeLitePopover();
+    const pop = document.createElement("div");
+    pop.className = `fh-lite-pop ${className}`;
+    pop.innerHTML = html;
+    applyNativeEditorTheme(pop);
+    document.body.append(pop);
+    const place = () => {
+        const rect = anchor.getBoundingClientRect();
+        const width = pop.offsetWidth;
+        const height = pop.offsetHeight;
+        pop.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - width - 8))}px`;
+        const above = rect.top - height - 8;
+        pop.style.top = `${Math.max(8, above > 8 ? above : Math.min(rect.bottom + 8, innerHeight - height - 8))}px`;
+    };
+    place();
+    const outside = (event) => { if (!pop.contains(event.target) && !anchor.contains(event.target)) closeLitePopover(); };
+    const key = (event) => { if (event.key === "Escape") { event.stopPropagation(); closeLitePopover(); } };
+    setTimeout(() => {
+        window.addEventListener("pointerdown", outside, true);
+        window.addEventListener("keydown", key, true);
+    }, 0);
+    pop.__liteClose = () => {
+        window.removeEventListener("pointerdown", outside, true);
+        window.removeEventListener("keydown", key, true);
+    };
+    pop.__litePlace = place;
+    for (const type of ["pointerdown", "wheel", "keydown"]) pop.addEventListener(type, (event) => event.stopPropagation());
+    return pop;
+}
+
+function openLiteLookCard(node, anchor, picture) {
+    const looks = liteLooks(node);
+    const key = String(picture);
+    const look = looks[key] = looks[key] || {};
+    const option = mentionOptions(node).find(item => item.type === "image" && item.ordinal === picture);
+    const tag = `<Picture ${picture}>`;
+    let page = !liteHasPerson(look) && liteHasEnv(look) ? "env" : "person";
+    const pop = openLitePopover(anchor, "fh-lite-look", "");
+    const fields = () => page === "env" ? LITE_ENV_FIELDS : LITE_LOOK_FIELDS;
+    const save = () => { saveLiteLooks(node, looks); renderLiteBar(node); };
+    const paint = () => {
+        for (const chip of pop.querySelectorAll("[data-opt]")) {
+            const k = chip.dataset.opt;
+            const on = LITE_MULTI[k] ? liteParts(look[k]).includes(chip.dataset.v) : String(look[k] || "").trim() === chip.dataset.v;
+            chip.classList.toggle("is-on", on);
+        }
+        for (const tab of pop.querySelectorAll("[data-page]")) {
+            tab.classList.toggle("has", tab.dataset.page === "env" ? liteHasEnv(look) : liteHasPerson(look));
+        }
+    };
+    const draw = (focus = true) => {
+        const env = page === "env";
+        pop.innerHTML = `<div class="fh-lite-look-head">${option?.previewUrl ? `<img src="${liteEsc(option.previewUrl)}" alt="">` : `<span class="fh-lite-thumb">${LITE_ICONS.image}</span>`}`
+            + `<div><b>${liteEsc(tag.slice(1, -1))} 的${env ? "环境" : "外貌"}</b><span>${env
+                ? "填了会带进自动补齐的提示词，把背景换成这里描述的样子。不填就保留参考视频原来的背景。"
+                : "填了会带进自动补齐的提示词，告诉模型要换成什么样的人。想到什么填什么，不用全填。"}</span></div></div>`
+            + `<div class="fh-lite-tabs"><button type="button" data-page="person" class="${env ? "" : "is-on"}">人物<i></i></button><button type="button" data-page="env" class="${env ? "is-on" : ""}">环境<i></i></button></div>`
+            + (env ? `<div class="fh-lite-scene ${picture > 1 ? "" : "is-off"}"><div><b>背景用这张图</b><span>${picture > 1
+                ? "打开后这张图当场景图：地点、布局和物件按它来，不再当作人物的另一个角度"
+                : "第一张固定是人物图。在这里填的环境，会用文字描述新的背景"}</span></div>`
+                + `<button type="button" class="fh-lite-toggle ${look.scene && picture > 1 ? "is-on" : ""}" data-a="scene" ${picture > 1 ? "" : "disabled"}></button></div>` : "")
+            + fields().map(([k, label, placeholder]) => `<label class="fh-lite-field"><span>${label}</span><input data-k="${k}" value="${liteEsc(look[k] || "")}" placeholder="${liteEsc(placeholder)}" maxlength="80"></label>`
+                + `<div class="fh-lite-opts">${(LITE_OPTIONS[k] || []).map(v => `<button type="button" data-opt="${k}" data-v="${liteEsc(v)}">${liteEsc(v)}</button>`).join("")}</div>`).join("")
+            + `<div class="fh-lite-foot"><button type="button" data-a="ins">插入 ${liteEsc(tag)}</button><span></span><button type="button" data-a="clear">清空这一页</button><button type="button" class="is-primary" data-a="ok">完成</button></div>`;
+        pop.__litePlace?.();
+        paint();
+        if (focus) ([...pop.querySelectorAll("input")].find(x => !x.value) || pop.querySelector("input"))?.focus();
+    };
+    // From picture 2 on: a card with only the environment filled becomes the scene picture.
+    const autoScene = (k) => {
+        if (picture > 1 && look.scene === undefined && look[k] && LITE_ENV_FIELDS.some(([x]) => x === k) && !liteHasPerson(look)) {
+            look.scene = true;
+            pop.querySelector('[data-a="scene"]')?.classList.add("is-on");
+        }
+    };
+    pop.addEventListener("input", (event) => {
+        const k = event.target?.dataset?.k;
+        if (!k) return;
+        look[k] = event.target.value;
+        autoScene(k);
+        save();
+        paint();
+    });
+    pop.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || !event.target?.dataset?.k) return;
+        event.preventDefault();
+        const inputs = [...pop.querySelectorAll("input")];
+        const index = inputs.indexOf(event.target);
+        if (index < inputs.length - 1) inputs[index + 1].focus();
+        else closeLitePopover();
+    });
+    pop.addEventListener("click", (event) => {
+        const button = event.target?.closest?.("button");
+        if (!button || button.disabled) return;
+        if (button.dataset.page) {
+            if (page !== button.dataset.page) { page = button.dataset.page; draw(); }
+            return;
+        }
+        if (button.dataset.opt) {
+            const k = button.dataset.opt;
+            const v = button.dataset.v;
+            if (LITE_MULTI[k]) {
+                const parts = liteParts(look[k]);
+                parts.includes(v) ? parts.splice(parts.indexOf(v), 1) : parts.push(v);
+                look[k] = parts.join("、");
+            } else {
+                look[k] = String(look[k] || "").trim() === v ? "" : v;
+            }
+            const input = pop.querySelector(`input[data-k="${k}"]`);
+            if (input) input.value = look[k];
+            autoScene(k);
+            save();
+            paint();
+            input?.focus();
+            return;
+        }
+        const action = button.dataset.a;
+        if (action === "scene") {
+            look.scene = !look.scene;
+            button.classList.toggle("is-on", !!look.scene);
+            save();
+            paint();
+        } else if (action === "clear") {
+            for (const [k] of fields()) delete look[k];
+            if (page === "env") delete look.scene;
+            save();
+            draw();
+        } else if (action === "ins") {
+            closeLitePopover();
+            insertLiteTag(node, tag);
+        } else if (action === "ok") {
+            closeLitePopover();
+        }
+    });
+    draw();
+}
+
+function liteUserTemplates() {
+    try {
+        const value = JSON.parse(localStorage.getItem(LITE_TPL_KEY) || "[]");
+        return Array.isArray(value) ? value : [];
+    } catch {
+        return [];
+    }
+}
+
+async function liteConfirm(title, message) {
+    const dialog = app.extensionManager?.dialog;
+    if (typeof dialog?.confirm === "function") {
+        try {
+            return !!(await dialog.confirm({ title, message }));
+        } catch { /* fall back to the browser dialog */ }
+    }
+    return window.confirm(`${title}\n${message}`);
+}
+
+async function applyLiteTemplate(node, text) {
+    closeLitePopover();
+    if (litePromptText(node).trim() && !(await liteConfirm("用模板替换当前提示词？", "现在框里写的内容会被模板覆盖。"))) return;
+    setLitePrompt(node, text);
+}
+
+async function openLiteTemplateMenu(node, anchor) {
+    if (!liteTemplateCache) {
+        try {
+            const response = await api.fetchApi("/feihou_easy_h3/lite_templates");
+            const data = await response.json();
+            liteTemplateCache = Array.isArray(data?.templates) ? data.templates : null;
+        } catch {
+            liteTemplateCache = null;
+        }
+    }
+    const builtin = liteTemplateCache || [];
+    const mine = liteUserTemplates();
+    const item = (kind, index, name, removable = false) => `<div class="fh-lite-menu-item"><button type="button" data-tpl="${kind}" data-i="${index}">${LITE_ICONS.doc}<span>${liteEsc(name)}</span></button>`
+        + (removable ? `<button type="button" class="fh-lite-menu-del" data-del="${index}" title="删除这个模板">×</button>` : "") + `</div>`;
+    const pop = openLitePopover(anchor, "fh-lite-menu",
+        builtin.map((t, i) => item("builtin", i, t.name)).join("")
+        + (mine.length ? `<hr>${mine.map((t, i) => item("mine", i, t.name, true)).join("")}` : "")
+        + `<hr><div class="fh-lite-menu-item"><button type="button" data-save="1"><span>＋ 把当前提示词存为模板</span></button></div>`);
+    pop.addEventListener("click", (event) => {
+        const button = event.target?.closest?.("button");
+        if (!button) return;
+        if (button.dataset.del != null) {
+            const list = liteUserTemplates();
+            list.splice(Number(button.dataset.del), 1);
+            localStorage.setItem(LITE_TPL_KEY, JSON.stringify(list));
+            void openLiteTemplateMenu(node, anchor);
+            return;
+        }
+        if (button.dataset.save) {
+            const text = litePromptText(node).trim();
+            closeLitePopover();
+            if (!text) return window.alert("提示词是空的");
+            const name = window.prompt("给这个模板起个名字", text.slice(0, 12));
+            if (!name || !name.trim()) return;
+            localStorage.setItem(LITE_TPL_KEY, JSON.stringify([...liteUserTemplates(), { name: name.trim(), text }]));
+            return;
+        }
+        const list = button.dataset.tpl === "mine" ? liteUserTemplates() : builtin;
+        const template = list[Number(button.dataset.i)];
+        if (template) void applyLiteTemplate(node, template.text);
+    });
+}
+
+async function openLitePreview(node, anchor) {
+    const prompt = litePromptText(node);
+    const counts = liteMediaCounts(mentionOptions(node));
+    const pop = openLitePopover(anchor, "fh-lite-preview", `<div class="fh-lite-preview-head"><b>补齐后的提示词</b><span>读取中…</span></div>`);
+    let data = null;
+    try {
+        const response = await api.fetchApi("/feihou_easy_h3/lite_fill", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt, looks: liteLooks(node), ...counts }),
+        });
+        data = await response.json();
+    } catch (error) {
+        data = { ok: false, error: String(error?.message || error) };
+    }
+    if (!pop.isConnected) return;
+    const autoFill = asBoolean(getWidgetValue(node, "auto_fill", true), true);
+    let note;
+    let text = prompt;
+    if (!data?.ok) note = `预览失败：${data?.error || "未知错误"}`;
+    else if (data.prompt) {
+        text = data.prompt;
+        note = autoFill ? "运行时按这个发送（会按实际接入的素材再补一次）" : "「自动补齐」没打开，运行时会原样发送框里的内容";
+    } else if (data.six) note = "已经是六段式，原样发送";
+    else if (!counts.images || !counts.videos) note = "至少要一张人物图和一段参考视频才会补齐，现在会原样发送";
+    else note = "提示词是空的";
+    pop.innerHTML = `<div class="fh-lite-preview-head"><b>补齐后的提示词</b><span>${liteEsc(note)}</span></div>`
+        + `<pre>${liteEsc(text || "（空）")}</pre>`
+        + `<div class="fh-lite-foot"><span></span>${data?.prompt ? '<button type="button" data-a="write">写进提示词框</button>' : ""}<button type="button" class="is-primary" data-a="ok">关闭</button></div>`;
+    pop.__litePlace?.();
+    pop.addEventListener("click", (event) => {
+        const action = event.target?.closest?.("button")?.dataset?.a;
+        if (action === "write") {
+            closeLitePopover();
+            setLitePrompt(node, data.prompt);
+        } else if (action === "ok") {
+            closeLitePopover();
+        }
+    });
+}
+
+(() => {
+    if (typeof document === "undefined") return;
+    const style = document.createElement("style");
+    style.textContent = `
+      .fh-h3-lite-bar { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; min-width: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .fh-lite-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-width: 0; }
+      .fh-lite-tools { padding-top: 6px; border-top: 1px solid var(--h3-native-widget-outline, rgba(255,255,255,.1)); }
+      .fh-lite-empty { font-size: 11px; color: var(--h3-native-widget-muted, rgba(255,255,255,.42)); }
+      .fh-lite-chip { appearance: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px; border-radius: 999px; cursor: pointer;
+        border: 1px solid var(--h3-native-widget-outline, rgba(255,255,255,.18)); background: transparent; color: var(--h3-native-widget-text, #ddd);
+        font: 500 11px/1 system-ui, sans-serif; opacity: .82; transition: opacity .12s, background-color .12s, border-color .12s; }
+      .fh-lite-chip:hover { opacity: 1; background: rgba(255,255,255,.06); }
+      .fh-lite-chip svg, .fh-lite-pop svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+      .fh-lite-assets { gap: 6px; }
+      .fh-lite-assets-box { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+      .fh-lite-assets-box .fh-lite-assets { flex: 1 1 auto; overflow: hidden; }
+      .fh-lite-more { appearance: none; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border-radius: 7px; cursor: pointer;
+        border: 1px dashed rgba(250,199,117,.55); background: rgba(239,159,39,.08); color: #fac775; font: 600 11px/1 system-ui, sans-serif; white-space: nowrap; }
+      .fh-lite-more:hover { background: rgba(239,159,39,.18); border-style: solid; }
+      .fh-lite-more[hidden] { display: none; }
+      .fh-lite-more.has-todo { box-shadow: 0 0 0 1px rgba(239,159,39,.35), 0 0 8px rgba(239,159,39,.35); }
+      .fh-lite-more svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .fh-lite-asset { appearance: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 4px 0 10px; border-radius: 7px; cursor: pointer;
+        border: 1px solid; font: 600 12px/1 system-ui, sans-serif; transition: transform .1s, filter .12s, box-shadow .12s; }
+      .fh-lite-asset:hover { filter: brightness(1.18); transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+      .fh-lite-asset:active { transform: translateY(0); }
+      .fh-lite-asset svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+      .fh-lite-asset em { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 7px 0 5px; margin-left: 2px; border-radius: 5px; font: 600 11px/1 system-ui, sans-serif; font-style: normal; }
+      .fh-lite-asset em svg { width: 11px; height: 11px; stroke-width: 2.6; }
+      .fh-lite-asset.is-todo { color: #fac775; border-color: #ba7517; background: rgba(239,159,39,.16); }
+      .fh-lite-asset.is-todo em { color: #412402; background: #ef9f27; }
+      .fh-lite-asset.is-done { color: #9fe1cb; border-color: #1d9e75; background: rgba(29,158,117,.2); }
+      .fh-lite-asset.is-done em { color: #04342c; background: #5dcaa5; }
+      .fh-lite-asset.is-insert { color: #cecbf6; border-color: #534ab7; background: rgba(127,119,221,.18); }
+      .fh-lite-asset.is-insert em { color: #26215c; background: #afa9ec; }
+      .fh-lite-chip.is-on { color: #b5d4f4; border-color: rgba(133,183,235,.55); background: rgba(55,138,221,.18); opacity: 1; }
+      .fh-lite-neg { width: 100%; min-height: 44px; box-sizing: border-box; resize: vertical; padding: 6px 8px; border: 0; border-radius: var(--h3-native-widget-radius, 4px);
+        background: var(--h3-native-widget-bg, #222); color: var(--h3-native-widget-text, #ddd); font: 400 12px/1.4 Consolas, "Courier New", monospace; outline: none; }
+      .fh-lite-pop { position: fixed; z-index: 10000; box-sizing: border-box; padding: 12px; border-radius: 10px; font: 400 12px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--h3-native-menu-bg, #1f1f1f); color: var(--h3-native-widget-text, #ddd); border: 1px solid var(--h3-native-widget-outline, rgba(255,255,255,.18)); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+      .fh-lite-look { width: 340px; max-height: calc(100vh - 16px); overflow-y: auto; }
+      .fh-lite-look-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+      .fh-lite-look-head img, .fh-lite-thumb { width: 40px; height: 52px; object-fit: cover; border-radius: 6px; flex: 0 0 auto; background: rgba(255,255,255,.06); display: inline-flex; align-items: center; justify-content: center; }
+      .fh-lite-look-head b { display: block; font-weight: 600; }
+      .fh-lite-look-head span { display: block; color: var(--h3-native-widget-muted, rgba(255,255,255,.5)); font-size: 11px; line-height: 1.4; }
+      .fh-lite-tabs { display: flex; gap: 6px; margin-bottom: 6px; }
+      .fh-lite-tabs button, .fh-lite-opts button, .fh-lite-foot button, .fh-lite-menu-item button { appearance: none; cursor: pointer; font: 500 11px/1 system-ui, sans-serif; color: inherit;
+        border: 1px solid var(--h3-native-widget-outline, rgba(255,255,255,.18)); background: transparent; border-radius: 999px; }
+      .fh-lite-tabs button { position: relative; padding: 5px 12px; }
+      .fh-lite-tabs button.has i { position: absolute; top: 2px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #5dcaa5; }
+      .fh-lite-tabs button.is-on, .fh-lite-opts button.is-on, .fh-lite-foot .is-primary { color: #b5d4f4; border-color: rgba(133,183,235,.6); background: rgba(55,138,221,.2); }
+      .fh-lite-field { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 7px; }
+      .fh-lite-field span { color: var(--h3-native-widget-muted, rgba(255,255,255,.55)); }
+      .fh-lite-field input { min-width: 0; height: 26px; box-sizing: border-box; padding: 0 8px; border-radius: 6px; outline: none; color: inherit; font: inherit;
+        background: var(--h3-native-widget-bg, #222); border: 1px solid transparent; }
+      .fh-lite-field input:focus { border-color: rgba(133,183,235,.6); }
+      .fh-lite-opts { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 0 44px; }
+      .fh-lite-opts button { padding: 3px 8px; opacity: .85; }
+      .fh-lite-scene { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px; margin: 4px 0; border-radius: 8px; background: rgba(255,255,255,.04); }
+      .fh-lite-scene.is-off { opacity: .55; }
+      .fh-lite-scene b { display: block; font-weight: 600; }
+      .fh-lite-scene span { display: block; font-size: 11px; color: var(--h3-native-widget-muted, rgba(255,255,255,.5)); }
+      .fh-lite-toggle { appearance: none; position: relative; flex: 0 0 32px; width: 32px; height: 18px; border-radius: 999px; border: 0; cursor: pointer; background: rgba(255,255,255,.18); }
+      .fh-lite-toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .12s; }
+      .fh-lite-toggle.is-on { background: #378add; }
+      .fh-lite-toggle.is-on::after { left: 16px; }
+      .fh-lite-foot { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+      .fh-lite-foot span { flex: 1 1 auto; }
+      .fh-lite-foot button { padding: 6px 12px; }
+      .fh-lite-menu { min-width: 220px; padding: 6px; }
+      .fh-lite-menu hr { border: 0; border-top: 1px solid var(--h3-native-widget-outline, rgba(255,255,255,.12)); margin: 5px 2px; }
+      .fh-lite-menu-item { display: flex; align-items: center; gap: 4px; }
+      .fh-lite-menu-item button { border: 0; border-radius: 6px; padding: 7px 8px; display: flex; gap: 6px; align-items: center; flex: 1 1 auto; text-align: left; }
+      .fh-lite-menu-item button:hover { background: rgba(255,255,255,.07); }
+      .fh-lite-menu-item .fh-lite-menu-del { flex: 0 0 auto; padding: 4px 8px; opacity: .6; }
+      .fh-lite-preview { width: 520px; max-width: calc(100vw - 16px); }
+      .fh-lite-preview-head b { display: block; font-weight: 600; }
+      .fh-lite-preview-head span { display: block; font-size: 11px; color: var(--h3-native-widget-muted, rgba(255,255,255,.5)); }
+      .fh-lite-preview pre { max-height: 50vh; overflow: auto; margin: 8px 0 0; padding: 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-word;
+        background: var(--h3-native-widget-bg, #222); font: 400 11px/1.5 Consolas, "Courier New", monospace; }
+    `;
+    document.head.append(style);
+})();

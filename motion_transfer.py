@@ -64,9 +64,10 @@ from .dual_sample import (
 from .nodes import H3HighresRebuilder, MiniMaxH3Context, _window_audio, deferred_text_encoding, has_pending_text, resolve_text_batch
 from .production_continuation import SAVE_KEY, _audio_slice
 from .production_pack import SHOT_TYPE
+from .shot_prompts import load_relay, save_relay
 from .shot_prompts import (START_MANUAL, advance_block, finish_series, load_held, load_tail, output_root, save_held,
                            save_tail)
-from .shot_prompts import next_run_numbers, start_mode
+from .shot_prompts import new_series, next_run_numbers, start_mode
 from .third_party import h3_dual_clock as dual_clock
 
 
@@ -151,6 +152,82 @@ CONTEXT_SEGMENT_DEFAULT = "30 秒"
 CROSSFADE_ALL = "全部重叠"
 CROSSFADE_CHOICES = ["6", "12", "18", "24", CROSSFADE_ALL]
 CROSSFADE_DEFAULT = "12"
+# @relay (block to block): the previous block renders RELAY_DROP frames past its end and throws
+# them away; the next block opens on RELAY_HELD frames of its latent (one 17-frame group + 5),
+# taken straight from the sampler output and held clean, picture and sound; the held sound
+# is let go over RELAY_AUDIO_RELEASE audio steps after the join.
+RELAY_DROP = 17
+RELAY_HELD = 22
+RELAY_AUDIO_RELEASE = 12
+# A block joined by @relay (or handing over to one) is sampled whole, never segmented inside;
+# it may be at most this long (15 s) — the md splits a longer stretch into @relay blocks.
+RELAY_MAX_FRAMES = 15 * 24
+
+
+def _relay_from_latent(samples, kept_end: int) -> dict:
+    """What an @relay block holds: this segment's latent around its last kept frames.
+
+    ``kept_end``: frames of this segment up to the block's end (the dropped frames follow).
+    The held run starts on a 17-frame group (a whole VAE clip), so it is the last
+    RELAY_HELD-frame run that ends at or before ``kept_end``; the next block opens
+    ``skip`` = kept_end - its start frames early and drops them after decoding.
+    """
+    video, audio = _split_av(samples)
+    group = int(remake_mode.PREFIX_GROUP)
+    first = max(0, (int(kept_end) - RELAY_HELD) // group) * group
+    tokens = h3.video_latent_t(RELAY_HELD)
+    start_token = first // group * 5
+    held_video = video[:, :, start_token:start_token + tokens].detach().to("cpu", copy=True)
+    skip = int(kept_end) - first
+    audio_start = round(first * FRAME_RESCALE)
+    audio_hold = round(skip * FRAME_RESCALE)
+    held_audio = None
+    if audio is not None:
+        held_audio = audio[..., audio_start:audio_start + audio_hold + RELAY_AUDIO_RELEASE].detach().to("cpu", copy=True)
+    return {"video": held_video, "audio": held_audio, "skip": skip, "audio_hold": audio_hold}
+
+
+def _apply_relay(latent: dict, relay: dict, video_vae, width: int, height: int, hold_audio: bool = True) -> dict:
+    """Write the previous block's latent tail into the head of ``latent`` and hold it clean."""
+    video, audio = _split_av(latent["samples"])
+    mask = latent.get("noise_mask")
+    if mask is not None:
+        vmask, amask = _split_av(mask)
+    else:
+        vmask, amask = torch.ones_like(video), torch.ones_like(audio)
+    held_video = relay["video"]
+    if tuple(held_video.shape[-2:]) == tuple(video.shape[-2:]):
+        video, vmask = video.clone(), vmask.clone()
+        count = min(int(held_video.shape[2]), int(video.shape[2]) - 1)
+        video[:, :, :count] = held_video[:, :, :count].to(video)
+        vmask[:, :, :count] = 0
+        output = dict(latent)
+        output["samples"] = comfy.nested_tensor.NestedTensor((video, audio))
+        output["noise_mask"] = comfy.nested_tensor.NestedTensor((vmask, amask))
+    else:
+        # Another canvas (a 2nd pass that enlarges): decode the held run, hold its first 17 frames.
+        LOGGER.info("Easy H3 motion transfer: @relay 画幅不同（%s → %s），接续的画面解码后按本画幅重新编码",
+                    tuple(held_video.shape[-2:]), tuple(video.shape[-2:]))
+        frames = nodes.VAEDecode().decode(video_vae, {"samples": held_video})[0]
+        frames = frames.reshape(-1, *frames.shape[-3:])
+        prefix = h3._resize(frames[:remake_mode.PREFIX_GROUP], width, height, "center")
+        output = remake_mode.apply_prefix(video_vae, {**latent, "noise_mask": comfy.nested_tensor.NestedTensor((vmask, amask))},
+                                          prefix)
+    held_audio = relay.get("audio")
+    if hold_audio and held_audio is not None and audio is not None:
+        video, audio = _split_av(output["samples"])
+        vmask, amask = _split_av(output["noise_mask"])
+        audio, amask = audio.clone(), amask.clone()
+        count = min(int(held_audio.shape[-1]), int(audio.shape[-1]) - 1)
+        hold = min(int(relay.get("audio_hold") or 0), count)
+        audio[..., :count] = held_audio[..., :count].to(audio)
+        amask[..., :hold] = 0
+        release = count - hold
+        for k in range(release):
+            amask[..., hold + k] = (k + 1.0) / (release + 1.0)
+        output["samples"] = comfy.nested_tensor.NestedTensor((video, audio))
+        output["noise_mask"] = comfy.nested_tensor.NestedTensor((vmask, amask))
+    return output
 
 
 def _crossfade_frames(value) -> int | None:
@@ -988,6 +1065,20 @@ def _prepare_shot_block(h3_context, builder, shot: dict, overlap: int, width: in
         LOGGER.info("Easy H3 motion transfer: 分镜 %d 没有参考视频（口播块），台词没标时间，上下文窗口不适用，按帧窗口分段"
                     "（台词行写成 [00:02.0-00:05.5] …<d>…</d> 才能用上下文窗口）", block)
         context = None
+    relay = None
+    if shot.get("relay") or shot.get("relay_next"):
+        # @relay blocks: one sampling per block, whatever @segment / @split / the node say.
+        if block_frames > RELAY_MAX_FRAMES:
+            raise ValueError(f"分镜 {block} 用 @relay 接续，有 {block_frames / h3.FPS:.2f} 秒，超过 15 秒："
+                             "请在 md 里把它拆成两块（每块不超过 15 秒），后一块写 @relay。")
+        if context is not None or segment_length or splits:
+            LOGGER.info("Easy H3 motion transfer: 分镜 %d 用 @relay 接续，整块一次采样（不按 @segment / @split 分段）", block)
+        context, segment_length, splits, context_segment = None, None, None, None
+    if shot.get("relay"):
+        relay = load_relay(series, block - 1)
+        if relay is None:
+            LOGGER.warning("动作迁移：分镜 %d 写了 @relay，但找不到分镜 %d 留下的 latent 尾部"
+                           "（上一块没有按 @relay 跑完），本块从头生成", block, block - 1)
     blend = False
     if context is not None and context_segment and block_frames > int(context_segment):
         chain = max(int(overlap), int(context[1]))
@@ -1000,7 +1091,16 @@ def _prepare_shot_block(h3_context, builder, shot: dict, overlap: int, width: in
         skip = min(overlap if continues else 0, block_start)
         plan = [_Segment(block_start - skip, _ceil_grid(block_frames + skip), skip, block_frames)]
     else:
-        plan = _block_segments(block_frames, block_start, overlap, continues, splits, segment_length)
+        if relay is not None:
+            plan = _block_segments(block_frames, block_start, overlap, True, splits, segment_length,
+                                   head_overlap=int(relay["skip"]))
+        else:
+            plan = _block_segments(block_frames, block_start, overlap, continues, splits, segment_length)
+    relay_next = bool(shot.get("relay_next")) and context is None
+    if relay_next:
+        # The next block (@relay) opens on this block's latent: render RELAY_DROP frames past the end.
+        last = plan[-1]
+        plan[-1] = _Segment(last.start, _ceil_grid(last.skip + last.keep + RELAY_DROP), last.skip, last.keep)
     same_run = (_RUN.get("mode") == "block" and _RUN.get("fingerprint") == fingerprint
                 and _RUN.get("series") == series)
     if not same_run or int(_RUN.get("block") or 0) != block or shot.get("restart"):
@@ -1013,18 +1113,22 @@ def _prepare_shot_block(h3_context, builder, shot: dict, overlap: int, width: in
     if index >= len(plan):
         raise ValueError("动作迁移：分镜块的段号超出范围，请把「分镜提示词」的 start 设为从头开始后重新运行。")
     segment = plan[index]
+    relay_head = relay if relay is not None and index == 0 else None
     # Later segments of a split context block are rendered on their own: only the source
     # and the pictures, no anchor to the previous segment's output (anchoring carried its
     # sharpening, saturation and grain into the next segment, worse with every segment).
     # Their overlap is rendered too and cross-faded into the previous segment by Collect.
     independent = blend and index > 0
     tail = _RUN.get("tail")
-    if segment.skip and not independent and (tail is None or int(getattr(tail, "shape", (0,))[0]) == 0):
+    if relay_head is not None:
+        LOGGER.info("Easy H3 motion transfer: 分镜 %d @relay：开头 %d 帧接上一块，其中 22 帧直接用分镜 %d 的 latent 锁住（不重画），"
+                    "上一块多采的 %d 帧已丢掉", block, segment.skip, block - 1, RELAY_DROP)
+    if relay_head is None and segment.skip and not independent and (tail is None or int(getattr(tail, "shape", (0,))[0]) == 0):
         if index == 0 and continues:
             tail = load_tail(series, block - 1)
             _RUN["tail"] = tail
     first_frame = getattr(builder, "first_frame", None)
-    if segment.skip and not independent and (tail is None or int(getattr(tail, "shape", (0,))[0]) == 0):
+    if relay_head is None and segment.skip and not independent and (tail is None or int(getattr(tail, "shape", (0,))[0]) == 0):
         LOGGER.warning("动作迁移：分镜 %d 第 %d 段缺少上一段的尾帧，改为从头生成%s",
                        block, index + 1, "，用 @first 首帧图锚定开头" if first_frame is not None and index == 0
                        else "（接缝可能可见）")
@@ -1065,11 +1169,18 @@ def _prepare_shot_block(h3_context, builder, shot: dict, overlap: int, width: in
                     else f"开头 {segment.skip} 帧接上一段" if segment.skip else "第一段")
     # Reference videos keep the size set where they were loaded (VHS, or the Media card's 媒体设置).
     # ``end`` stops the window at the block's last frame instead of showing the next shot.
-    conditioning, latent = _clip_conditioning(h3_context, builder, segment.start, segment.length, width, height,
-                                              windows, None if independent else _RUN.get("tail"),
-                                              0 if independent else segment.skip, first,
-                                              end=block_start + block_frames, soundtrack=soundtrack,
-                                              **_remake_options(remake, face_blur, face_detector, face_people))
+    if relay_head is not None:
+        conditioning, latent = _clip_conditioning(h3_context, builder, segment.start, segment.length, width, height,
+                                                  windows, None, 0, None,
+                                                  end=block_start + block_frames, soundtrack=soundtrack,
+                                                  **_remake_options(remake, face_blur, face_detector, face_people))
+        latent = _apply_relay(latent, relay_head, h3_context.video_vae, width, height, hold_audio=not remake)
+    else:
+        conditioning, latent = _clip_conditioning(h3_context, builder, segment.start, segment.length, width, height,
+                                                  windows, None if independent else _RUN.get("tail"),
+                                                  0 if independent else segment.skip, first,
+                                                  end=block_start + block_frames, soundtrack=soundtrack,
+                                                  **_remake_options(remake, face_blur, face_detector, face_people))
     state = {"run": _RUN, "mode": "block", "index": index, "count": len(plan), "skip": segment.skip,
              "windows": windows, "context_windows": len(windows) if windows else 0, "first": first,
              "blend": blend, "independent": independent,
@@ -1082,7 +1193,8 @@ def _prepare_shot_block(h3_context, builder, shot: dict, overlap: int, width: in
              "source_window": getattr(builder, "source_window", None),
              "video_vae": h3_context.video_vae, "audio_vae": h3_context.audio_vae, "fps": fps,
              "window_start": segment.start, "window_length": segment.length, "remake": remake,
-             "face_blur": face_blur, "face_detector": face_detector, "face_people": face_people}
+             "face_blur": face_blur, "face_detector": face_detector, "face_people": face_people,
+             "relay_head": relay_head, "relay_next": relay_next and index + 1 >= len(plan)}
     return conditioning, latent, state, index, len(plan), blocks
 
 
@@ -1108,11 +1220,32 @@ def _window_context(h3_context, builder, state, conditioning, latent, soundtrack
                                        state.get("face_people")))
         if end is not None:
             options["end"] = end
+        relay_head = state.get("relay_head")
+        if relay_head is not None:
+            conditioning, latent = _clip_conditioning(h3_context, builder, start, length, width, height, windows,
+                                                      None, 0, None, **options)
+            return conditioning, _apply_relay(latent, relay_head, h3_context.video_vae, width, height,
+                                              hold_audio=not state.get("remake"))
         return _clip_conditioning(h3_context, builder, start, length, width, height, windows, tail,
                                   skip if tail is not None else 0, first, **options)
 
     return replace(h3_context, conditioning=conditioning, latent=latent, dual_plan=None, motion_placeholder=False,
                    highres_rebuilder=H3HighresRebuilder(build=build, canvas_dependent=True))
+
+
+def _whole_video_shot(builder, context, context_segment, width: int, height: int) -> dict:
+    """A one-block shot covering reference video 1, for context windows without a shot md.
+
+    The fingerprint follows the media and the window settings, so an unfinished
+    multi-segment run (每段上限) continues in the same series on the next queue.
+    """
+    key = json.dumps([str(getattr(builder, "signature", "") or id(builder)), int(builder.source_frames),
+                      list(context), str(context_segment), int(width), int(height)])
+    fingerprint = hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
+    resume = _RUN.get("mode") == "block" and _RUN.get("fingerprint") == fingerprint and int(_RUN.get("segment") or 0) > 0
+    series = str(_RUN["series"]) if resume and _RUN.get("series") else new_series(fingerprint)
+    return {"block": 1, "blocks": 1, "is_last": True, "start_frame": 0, "frames": int(builder.source_frames),
+            "video": True, "fingerprint": fingerprint, "series": series}
 
 
 def _first_pass(model, context, sampler_name, scheduler, steps, first_steps, cfg):
@@ -1216,7 +1349,7 @@ class FeiHouEasyH3MotionSegment:
                                "帧窗口：块内按 @split 或 segment_frames 分段逐段采样，后一段锁定上一段解码出的尾部 overlap_frames 帧接上，段数越多细节越掉、噪点越多。"
                                "上下文窗口：整块一次采样，每一步把整块 latent 切成 segment_frames 长、至少重叠 overlap_frames 帧的窗口分别预测、在重叠处线性混合，"
                                "每个窗口拿自己时间段的参考视频（参考图和提示词每个窗口都带），窗口之间不传解码画面，画质不随长度累积变差；"
-                               "单块一次跑完，@split 不再分段，@continue 的块按 22 帧尾帧接续。二段式的一采和 2nd Sample Enhancer 都按窗口采样。"
+                               "单块一次跑完，@split 不再分段，@continue 的块按 22 帧尾帧接续；没接分镜提示词时参考视频 1 整段当作一块按窗口采样。二段式的一采和 2nd Sample Enhancer 都按窗口采样。"
                                "没有参考视频的口播块自动按帧窗口处理。"}),
                 "segment_frames": (SEGMENT_FRAME_CHOICES, {"default": SEGMENT_FRAME_DEFAULT,
                     "tooltip": "分段帧数（24fps，H3 只接受 5+17N 帧）。帧窗口：每段帧数，默认 124 ≈ 5.17 秒，可选 39～497；"
@@ -1438,7 +1571,10 @@ class FeiHouEasyH3MotionSegment:
                                                                   width, height, fps,
                                                                   first_pass if two_pass else None)
         if context is not None and not shot:
-            LOGGER.warning("Easy H3 motion transfer: 上下文窗口需要接「分镜提示词」，固定分段仍按帧窗口采样")
+            # No md (e.g. Setup Lite): reference video 1 as one whole block, sampled with context windows.
+            shot = _whole_video_shot(builder, context, context_segment, width, height)
+            LOGGER.info("Easy H3 motion transfer: 没接分镜提示词，参考视频 1 整段 %d 帧按上下文窗口采样（窗口 %d / 重叠 %d）",
+                        builder.source_frames, context[0], context[1])
         if shot:
             conditioning, latent, state, index, count, total = _prepare_shot_block(
                 h3_context, builder, shot, overlap, width, height, fps, soundtrack, context,
@@ -1454,6 +1590,10 @@ class FeiHouEasyH3MotionSegment:
         noise = _segment_noise()
         if two_pass:
             guider, sampler, sigmas, latent, context = first_pass(context)
+            if state.get("relay_next"):
+                # @relay hands the next block the 1st-pass latent (before the 2nd pass refines it),
+                # so the refine never feeds back into the chain: the 2nd Sample Enhancer stores it here.
+                context = replace(context, dual_plan={**(context.dual_plan or {}), "relay_state": state})
             LOGGER.info("Easy H3 motion transfer: %s %d/%d (of %d), reference frames %d-%d, keep %d, 一采 %dx%d，%d/%d 步",
                         "shot block" if shot else "segment", index + 1, count, total,
                         state["window_start"], state["window_start"] + state["window_length"] - 1,
@@ -1468,7 +1608,9 @@ class FeiHouEasyH3MotionSegment:
         else:
             sigmas = _node_value(custom_sampler.BasicScheduler.execute(shifted, scheduler, int(steps), 1.0))
         sampler = _node_value(custom_sampler.KSamplerSelect.execute(sampler_name))
-        negative = _encode_negative(h3_context.clip, "") if float(cfg) > 1.0 else None
+        # Setup Lite carries its 反向 text on the context; other Setups leave it empty.
+        negative = (_encode_negative(h3_context.clip, getattr(h3_context, "negative_prompt", "") or "")
+                    if float(cfg) > 1.0 else None)
         guider = _guider(shifted, conditioning, cfg, _with_canvas(negative, conditioning) if negative is not None else None)
 
         LOGGER.info("Easy H3 motion transfer: %s %d/%d (of %d), reference frames %d-%d, keep %d, %dx%d",
@@ -1606,6 +1748,12 @@ class FeiHouEasyH3MotionCollect:
                                                             f"b{block:03d}_seg{index + 1:02d}")
         else:
             saved = None
+        if motion_state.get("relay_next"):
+            source = motion_state.get("relay_first_latent") or latent
+            relay = _relay_from_latent(source["samples"], skip + keep)
+            save_relay(str(motion_state["series"]), block, relay)
+            LOGGER.info("Easy H3 motion transfer: 分镜 %d 留下 latent 尾部给下一块 @relay（多采的 %d 帧已丢掉，"
+                        "下一块从倒数第 %d 帧接）", block, int(decoded_frames) - skip - keep, int(relay["skip"]))
         # The next segment (or a continued block) anchors to these frames.
         run["tail"] = _unit_frames(segment[-overlap:]) if overlap else None
         run["segment"] = index + 1

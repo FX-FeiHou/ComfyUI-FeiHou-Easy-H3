@@ -24,7 +24,11 @@ from collections.abc import Mapping
 
 import torch
 
-from .nodes import MAX_AUDIOS, MAX_IMAGES, MAX_MEDIA, MAX_VIDEOS, FeiHouEasyH3
+from dataclasses import replace
+
+from .nodes import (MAX_AUDIOS, MAX_IMAGES, MAX_MEDIA, MAX_VIDEOS, MODE_REFERENCE, REFERENCE_MENTION_INDEX,
+                    RESOLUTION_720, FeiHouEasyH3)
+from . import prompt_fill
 from .production_continuation import apply_guide, prepare_setup
 
 MEDIA_TYPE = "FEIHOU_H3_MEDIA"
@@ -191,3 +195,68 @@ class FeiHouEasyH3Setup(FeiHouEasyH3):
         kwargs, continuation = prepare_setup(kwargs)
         model, second_model, context = super().generate(**kwargs)
         return model, second_model, apply_guide(context, continuation)
+
+
+MOTION_SEGMENT_CLASSES = {"FeiHouEasyH3MotionSegment", "FeiHouEasyH3RHMotionSegment"}
+
+
+class FeiHouEasyH3SetupLite(FeiHouEasyH3Setup):
+    """Setup Lite: person swap / motion transfer only, one prompt box like the tela WebUI.
+
+    Reference mode is fixed.  The node's 自动补齐 fills a one-line prompt into
+    H3's six sections with the appearance / environment cards filled per
+    <Picture N> (prompt_fill.py); the negative prompt rides on h3_context for the
+    1st Sample Enhancer (used when its own negative is empty and cfg > 1).
+    """
+
+    RETURN_TYPES = ("MODEL", "MINIMAX_H3_CONTEXT")
+    RETURN_NAMES = ("model", "h3_context")
+    DESCRIPTION = (
+        "Easy H3 Setup Lite：只做人物替换 / 动作迁移。素材接 Media 或 Media Bridge；"
+        "点提示词下面的 <Picture N> 填外貌和环境，打开「自动补齐」后一句话提示词按固定规则补齐成六段式（不调用大模型）。"
+        "一采节点的负面提示词为空、cfg > 1 时，用这里的反向提示词。"
+    )
+    # Visible defaults differ from Setup: reference mode, 720P, length follows <Video 1> when there is one.
+    _LITE_DEFAULTS = {"mode": MODE_REFERENCE, "resolution": RESOLUTION_720, "audio_duration_auto": "auto",
+                      "reference_mention_mode": REFERENCE_MENTION_INDEX}
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        types = FeiHouEasyH3Setup.INPUT_TYPES()
+        required = {}
+        for name, spec in types["required"].items():
+            if name in cls._LITE_DEFAULTS and len(spec) > 1 and isinstance(spec[1], dict):
+                spec = (spec[0], {**spec[1], "default": cls._LITE_DEFAULTS[name]})
+            required[name] = spec
+        # Append only: widgets_values follow this order.
+        required["auto_fill"] = ("BOOLEAN", {"default": True, "tooltip": "一句话提示词按固定规则补齐成六段式；已经是六段式的不动。"})
+        required["negative_prompt"] = ("STRING", {"multiline": True, "default": prompt_fill.REPLACE_NEG_ZH,
+                                                  "tooltip": "反向提示词，仅 cfg > 1 时生效。"})
+        required["looks"] = ("STRING", {"default": "{}", "tooltip": "每张人物图的外貌 / 环境（JSON），由节点界面填写。"})
+        types["required"] = required
+        # 制作包分镜 stays (a shot md drives prompt, length and aspect per block); no RefMod.
+        optional = dict(types.get("optional") or {})
+        optional.pop("refmods", None)
+        types["optional"] = optional
+        # Not "prompt": that name is the prompt text widget.
+        types["hidden"] = {**(types.get("hidden") or {}), "lite_graph": "PROMPT"}
+        return types
+
+    @staticmethod
+    def _soundtrack_off(prompt) -> bool:
+        """A Motion Segment set to 参考视频原声「不送入模型」: the model gets no <Audio 1>."""
+        if not isinstance(prompt, Mapping):
+            return False
+        return any(isinstance(node, Mapping) and node.get("class_type") in MOTION_SEGMENT_CLASSES
+                   and (node.get("inputs") or {}).get("reference_soundtrack") == "不送入模型"
+                   for node in prompt.values())
+
+    @classmethod
+    def generate(cls, h3_media=None, auto_fill=True, negative_prompt="", looks="{}", **kwargs):
+        kwargs.update(mode=MODE_REFERENCE, reference_mention_mode=REFERENCE_MENTION_INDEX,
+                      prompt_optimizer_enabled=False)
+        kwargs.pop("refmods", None)
+        graph = kwargs.pop("lite_graph", None)
+        kwargs["_lite_fill"] = {"enabled": bool(auto_fill), "looks": looks, "no_audio": cls._soundtrack_off(graph)}
+        model, _second, context = super().generate(h3_media=h3_media, **kwargs)
+        return model, replace(context, negative_prompt=str(negative_prompt or "").strip())

@@ -260,7 +260,8 @@ def _reconcile(upscaled: dict, template: dict | None) -> dict:
         if mask is not None:
             video_mask, audio_mask = _split_av(mask)
             if isinstance(audio_mask, torch.Tensor) and bool(torch.any(audio_mask < 1.0)):
-                audio = t_audio
+                # Held sound (a Remake soundtrack, an @relay head) replaces its 1st-pass copy.
+                audio = torch.where((audio_mask < 1.0).to(audio.device), t_audio.to(audio), audio)
             if isinstance(video_mask, torch.Tensor) and bool(torch.any(video_mask < 1.0)):
                 # Frames held clean at the HIGH canvas (a Remake prefix) replace their upscaled copy.
                 held = (video_mask < 1.0).to(video.device)
@@ -345,6 +346,9 @@ class FeiHouEasyH3DualSample1st:
 
         negative = None
         if float(cfg) > 1.0:
+            if not str(negative_prompt or "").strip():
+                # Setup Lite carries its 反向 text on the context.
+                negative_prompt = getattr(h3_context, "negative_prompt", "") or ""
             negative = _apply_bridge(_encode_negative(h3_context.clip, negative_prompt), config, "easy_h3_negative")
         plan = {"model": model, "sampler_name": sampler_name, "bridge": config, "start_sigma": float(sigmas[-1]),
                 "cfg": float(cfg), "negative": negative, "tail": full[first_steps:].clone()}
@@ -391,6 +395,11 @@ class FeiHouEasyH3DualSample2nd:
             raise ValueError("h3_context 必须接 Dual Sample 1st 的 h3_context 输出")
         if not isinstance(first_latent, dict) or not getattr(first_latent.get("samples"), "is_nested", False):
             raise ValueError("1st_latent 必须是一采采样器输出的 H3 音视频 latent（denoised_output）")
+        relay_state = plan.get("relay_state")
+        if isinstance(relay_state, dict):
+            # @relay (动作迁移分段): the next block continues from this 1st-pass latent, not the refined one.
+            relay_state["relay_first_latent"] = {"samples": comfy.nested_tensor.NestedTensor(
+                tuple(t.detach().to("cpu", copy=True) for t in first_latent["samples"].unbind()))}
 
         # learned latent upscale (video only; audio carried over)
         if latent_upscaler == BICUBIC_OPTION:
