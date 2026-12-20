@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1
+
+- Easy H3 Tela / Tela Studio: 文本编码器 自动 finds the H3 qwen3vl encoder in a subfolder of models/text_encoders (e.g. text_encoders/minimax-h3/, as on cloud images) or in an extra models folder and passes it to tela by path; before, tela only looked at the first level and failed with "text encoder not found". The int8_convrot file is preferred. The Tela 模型 help no longer mentions the removed download button.
+
 ## v2.0
 
 - Easy H3 Tela Studio: sampling previews, always on. When the tela is H3-tela Studio's own build (it serves GET /v1/videos/{id}/preview), the node starts it with --preview (the TAEH3 decoder from models/vae_approx or vae when there is one, else on), asks for the newest step every 2.5 s while it samples and plays it alone in the middle of the stage, captioned 采样预览 · 第 n/N 步 (· 粗略 for the linear preview); from the start of tela's render the stage shows 等第 1 步采样… (on a long windowed film the first step can take a minute). A 显示采样预览 switch beside the step counter turns it off (the usual 原视频 + 结果 view) and on again; it is kept on the node. The result replaces the preview, a failed or stopped run drops it. The clips are live_*.mp4 in the panel's preview folder, only the newest kept and removed when the run ends. A tela without previews (the official releases) gets --preview off and runs as before.

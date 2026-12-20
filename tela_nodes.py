@@ -55,6 +55,25 @@ def _files(category: str) -> list[str]:
         return []
 
 
+def text_encoder_args(value) -> list[str]:
+    """``--text-encoder`` for the node's choice. 自动 leaves it to tela, which only looks at the first level of
+    models/text_encoders; an H3 encoder in a subfolder (or another models folder) is passed by its path."""
+    if str(value or AUTO) != AUTO:
+        return ["--text-encoder", tela_client.tela_path(_full("text_encoders", str(value)))]
+    names = [name for name in _files("text_encoders") if "qwen3vl" in name.lower() and "h3" in name.lower()]
+    if not names:
+        return []
+    top = (Path(folder_paths.models_dir) / "text_encoders").resolve()
+    paths = [Path(folder_paths.get_full_path("text_encoders", name) or "") for name in names]
+    if any(path.is_file() and path.resolve().parent == top for path in paths):
+        return []
+    paths = [path for path in paths if path.is_file()]
+    if not paths:
+        return []
+    best = sorted(paths, key=lambda path: ("int8_convrot" not in path.name.lower(), path.name.lower()))[0]
+    return ["--text-encoder", tela_client.tela_path(str(best))]
+
+
 def _full(category: str, name: str) -> str:
     path = folder_paths.get_full_path(category, name)
     if not path:
@@ -89,7 +108,7 @@ class FeiHouEasyH3TelaModels:
     RETURN_NAMES = ("h3_bundle",)
     DESCRIPTION = (
         "Tela 模型：给「动作迁移·Tela」用的模型和 tela 引擎设置，代替 Loader 接到 Setup。这里不在 ComfyUI 里加载任何模型，"
-        "由 tela 后台自己加载（显存里只有一份）。节点上能看到 tela 引擎状态，没有时点「下载 tela 引擎」（自动选最快的下载线路，校验 SHA-256）。"
+        "由 tela 后台自己加载（显存里只有一份）。节点上能看到 tela 引擎状态；tela 用 H3-tela Studio 自带的那份（带采样预览）。"
         "tela 程序位置、显存预算、用哪块显卡等跟机器有关的设置在 ComfyUI 设置 → FeiHou Easy H3 → Tela 引擎。"
     )
 
@@ -104,7 +123,7 @@ class FeiHouEasyH3TelaModels:
                                "人物替换选 tela 原生的 viggle_remake_swap_pruned_int8_convrot（Remake 已合进主模型，不用再挂 LoRA）；"
                                "也可以用普通剪枝底模，再在 lora_stack 挂 viggle_remake 的 LoRA。"}),
                 "text_encoder": ([AUTO] + encoders, {"default": AUTO,
-                    "tooltip": "文本编码器（H3 的 qwen3vl_32b）。自动：tela 在 models/text_encoders 里自己找。"}),
+                    "tooltip": "文本编码器（H3 的 qwen3vl_32b）。自动：tela 在 models/text_encoders 里自己找，放在子文件夹里的也能找到。"}),
                 "vae_encode": ([AUTO, "int8", "fp16"], {"default": AUTO,
                     "tooltip": "参考视频编码用的视频 VAE。tela 按标准文件名在 models/vae 里找（minimax_h3_video_vae_int8_convrot / _fp16）。"
                                "自动：只有 fp16 文件时用 fp16，否则 tela 默认。"}),
@@ -163,8 +182,7 @@ def _server_args(config: dict) -> tuple[list[str], dict, tuple]:
             "--checkpoint", tela_client.tela_path(_full("diffusion_models", config["checkpoint"])), "--lora", "none"]
     for name, strength in config["loras"]:
         args += ["--lora", f"{tela_client.tela_path(_full('loras', name))}:{strength:g}"]
-    if config["text_encoder"] != AUTO:
-        args += ["--text-encoder", tela_client.tela_path(_full("text_encoders", config["text_encoder"]))]
+    args += text_encoder_args(config["text_encoder"])
     encode = config.get("vae_encode", AUTO)
     if encode == AUTO:
         vaes = {name.replace("\\", "/").rsplit("/", 1)[-1] for name in _files("vae")}

@@ -948,9 +948,7 @@ def server_profile(form: dict, config: dict, loras: list[tuple[str, float]]) -> 
     args = ["--checkpoint", tela_client.tela_path(path), "--lora", "none"]
     for name, strength in loras:
         args += ["--lora", f"{tela_client.tela_path(tn._full('loras', name))}:{strength:g}" + (":branch" if q4 else "")]
-    text = str(config.get("text_encoder") or tn.AUTO)
-    if text != tn.AUTO:
-        args += ["--text-encoder", tela_client.tela_path(tn._full("text_encoders", text))]
+    args += tn.text_encoder_args(config.get("text_encoder"))
     encode = str(config.get("vae_encode") or tn.AUTO)
     if encode == tn.AUTO:
         vaes = {name.replace("\\", "/").rsplit("/", 1)[-1] for name in tn._files("vae")}
