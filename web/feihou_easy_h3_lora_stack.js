@@ -7,6 +7,7 @@ import { api } from "../../scripts/api.js";
 const STACK_CLASS = "FeiHouEasyH3LoraStack";
 const STACK_WIDTH = 440;
 const BOTTOM_MARGIN = 14;
+const MIN_STACK_WIDTH = 300;
 const LORA_TEXT_NORMAL = "#f5f5f5";
 const LORA_TEXT_BYPASS = "#b8d8ff";
 const LORA_TEXT_DISABLED = "#777777";
@@ -331,7 +332,7 @@ const stackMethods = {
         }
         this.addNonLoraWidgets();
         localizeLoraSlots(this);
-        this.resizeToContent();
+        this.resizeToContent(Array.isArray(info?.size) ? info.size[0] : STACK_WIDTH);
         if (Number.isInteger(savedMode)) {
             this.mode = savedMode;
             // Re-assert after the frontend finishes its own restore pass.
@@ -357,13 +358,15 @@ const stackMethods = {
         this.title = stackTitle();
         this.addNonLoraWidgets();
         localizeLoraSlots(this);
-        this.resizeToContent();
+        this.resizeToContent(STACK_WIDTH);
         this.setDirtyCanvas(true, true);
     },
 
-    resizeToContent() {
+    // Height follows the rows; the width stays what the user dragged it to (saved in the workflow).
+    resizeToContent(width = this.size?.[0]) {
         const computed = this.computeSize();
-        this.size = [STACK_WIDTH, Math.ceil(computed[1]) + BOTTOM_MARGIN];
+        const keep = Number(width) >= MIN_STACK_WIDTH ? Number(width) : STACK_WIDTH;
+        this.size = [keep, Math.ceil(computed[1]) + BOTTOM_MARGIN];
         this.setDirtyCanvas(true, true);
     },
 

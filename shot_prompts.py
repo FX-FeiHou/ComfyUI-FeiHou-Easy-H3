@@ -134,6 +134,16 @@ FACE_BLUR_KEYS = {"face_blur", "脸部模糊", "模糊", "blur", "faceblur"}
 # frame (x:y); H3 动作迁移预处理 recognises them by face.  Header = every block,
 # a block's own line replaces it; a block only uses the moments inside its @range.
 BLUR_PEOPLE_KEYS = {"blur_people", "模糊人物", "模糊的人", "people"}
+# @face_mask 130,-10 (@遮罩尺寸 130,-10; H3 动作迁移预处理): the blurred ellipse at 130% of the face
+# ellipse, moved down by 10% of the face box (positive = up).  Header = every block, a block's own
+# line replaces it.  Ranges as remake.MASK_SCALE_* / MASK_UP_*.
+FACE_MASK_KEYS = {"face_mask", "遮罩尺寸", "遮罩", "facemask"}
+FACE_MASK_SCALE = (60, 300)
+FACE_MASK_UP = (-50, 50)
+# @face_mode blur / white,depth=4 (@脸部渲染 模糊 / 白模4): how the masked source face is rendered.
+# white = the whole head as a gray depth map (白模), depth 1-6 its share over the blurred head.
+FACE_MODE_KEYS = {"face_mode", "脸部渲染", "白模模式"}
+FACE_MODE_BLUR, FACE_MODE_WHITE = "blur", "white_model"
 # @mode swap / off (@模式 人物替换 / 关闭; H3 动作迁移预处理 set to 自动):
 # what this block (or, in the header, every block) does with reference video 1.
 MODE_KEYS = {"mode", "模式"}
@@ -165,7 +175,8 @@ CONTEXT_CHUNK_WHOLE = {CONTEXT_SEGMENT_WHOLE, "整块", "all", "whole"}
 # Every directive key (English or Chinese) → its English key.
 KEY_ALIASES = {alias: canonical for canonical, aliases in (
     ("passthrough", PASSTHROUGH_KEYS), ("sound", SOUND_KEYS), ("hold", HOLD_KEYS), ("video", VIDEO_KEYS),
-    ("audio", AUDIO_WINDOW_KEYS), ("first", FIRST_KEYS), ("transition", TRANSITION_KEYS), ("face_blur", FACE_BLUR_KEYS), ("blur_people", BLUR_PEOPLE_KEYS), ("aspect", ASPECT_KEYS), ("mode", MODE_KEYS),
+    ("audio", AUDIO_WINDOW_KEYS), ("first", FIRST_KEYS), ("transition", TRANSITION_KEYS), ("face_blur", FACE_BLUR_KEYS), ("blur_people", BLUR_PEOPLE_KEYS), ("face_mask", FACE_MASK_KEYS), ("face_mode", FACE_MODE_KEYS),
+    ("aspect", ASPECT_KEYS), ("mode", MODE_KEYS),
     ("segment", SEGMENTATION_KEYS)) for alias in aliases}
 
 
@@ -195,8 +206,12 @@ class Shot:
     crossfade: int = 0
     # @audio 分块 (md header): audio cards are cut to this block's @range.
     audio_window: bool = False
-    # @face_blur: "" = not written (the preprocess node decides), "off", "auto" or "1"-"5".
+    # @face_blur: "" = not written (the preprocess node decides), "off", "auto" or "1"-"6".
     face_blur: str = ""
+    # @face_mask (this block, else the md header): "" = the node's 遮罩尺寸/遮罩偏移, else "130,-10".
+    face_mask: str = ""
+    # @face_mode (this block, else the md header): "" = the node's 脸部渲染, "blur", "white_model[:1-6]".
+    face_mode: str = ""
     # @aspect: Setup's aspect ratio for this block ("" = Setup's own setting).
     aspect: str = ""
     # @blur_people: (seconds, x, y) of every person whose face is blurred; () = the largest face.
@@ -527,15 +542,56 @@ def _aspect(value: str, where: str) -> str:
 
 
 def _face_blur(value: str, where: str) -> str:
-    """@face_blur 3 / auto / off (@脸部模糊 3档 / 自动 / 关) → "1"-"5", "auto" or "off"."""
+    """@face_blur 3 / auto / off (@脸部模糊 3档 / 自动 / 关) → "1"-"6", "auto" or "off"."""
     text = str(value or "").strip().lower().replace("档", "").replace("级", "")
     if text in {"0", "关", "off", "none", "no", "false", "不模糊", "无"}:
         return "off"
     if text in {"自动", "auto"}:
         return "auto"
-    if text.isdigit() and 1 <= int(text) <= 5:
+    if text.isdigit() and 1 <= int(text) <= 6:
         return text
-    raise ValueError(f"{where}：@face_blur 只能写 off、auto 或 1–5（关 / 自动 / 1–5 档），例如 @face_blur 5，实际是「{value}」")
+    raise ValueError(f"{where}：@face_blur 只能写 off、auto 或 1–6（关 / 自动 / 1–6 档），例如 @face_blur 5，实际是「{value}」")
+
+
+def _face_mask(value: str, where: str) -> str:
+    """@face_mask 130,-10 / 160 (@遮罩尺寸 130,-10; 1.3 = 130%) → "130,-10"."""
+    text = str(value or "").strip().replace("％", "%").replace("，", ",").replace("、", ",").replace(";", ",")
+    parts = [part.strip().rstrip("%") for part in re.split(r"[,\s]+", text) if part.strip()]
+    usage = "例如 @face_mask 130,-10（尺寸 130%，下移 10%）或 @face_mask 160"
+    if not 1 <= len(parts) <= 2:
+        raise ValueError(f"{where}：@face_mask 只能写「尺寸」或「尺寸,偏移」，{usage}，实际是「{value}」")
+    try:
+        numbers = [float(part) for part in parts]
+    except ValueError:
+        raise ValueError(f"{where}：@face_mask 要写百分比数字，{usage}，实际是「{value}」") from None
+    scale = numbers[0] * 100 if 0 < numbers[0] < 10 else numbers[0]
+    up = numbers[1] if len(numbers) > 1 else 0.0
+    if not FACE_MASK_SCALE[0] <= scale <= FACE_MASK_SCALE[1]:
+        raise ValueError(f"{where}：@face_mask 的尺寸只能在 {FACE_MASK_SCALE[0]}–{FACE_MASK_SCALE[1]}% 之间，实际是「{value}」")
+    if not FACE_MASK_UP[0] <= up <= FACE_MASK_UP[1]:
+        raise ValueError(f"{where}：@face_mask 的偏移只能在 {FACE_MASK_UP[0]}–{FACE_MASK_UP[1]}% 之间（正=往上，负=往下），"
+                         f"实际是「{value}」")
+    return f"{scale:g},{up:g}"
+
+
+def _face_mode(value: str, where: str) -> str:
+    """@face_mode white / white,depth=4 / off (also white_model:4, @脸部渲染 白模 / 白模4 / 关).
+
+    The face is always 白模 now: an old md's blur (模糊) reads as white."""
+    text = re.sub(r"\s+", "", _equals(value).lower()).replace("，", ",")
+    if text in {"off", "none", "no", "关", "关闭", "不处理", "0"}:
+        return "off"
+    if text in {"blur", "模糊", "高斯", "gauss"}:
+        return FACE_MODE_WHITE
+    match = re.fullmatch(r"(?:white_model|whitemodel|white|白模|白模（深度）|白模\(深度\)|深度|depth)"
+                         r"(?:[,:=]?(?:depth|level|强度|深度|挡位|档位)?=?([1-6])(?:挡|档)?)?", text)
+    if not match:
+        raise ValueError(f"{where}：@face_mode 只能写 white（白模）或 off（不处理），"
+                         f"例如 @face_mode white，实际是「{value}」")
+    level = match.group(1)
+    # A written level (6 too) is kept as white_model:N, so a node can tell it from a plain "white",
+    # which leaves the strength to the node (Tela Studio's 面部处理).
+    return f"{FACE_MODE_WHITE}:{level}" if level else FACE_MODE_WHITE
 
 
 def _flag(value: str) -> bool:
@@ -556,6 +612,8 @@ def parse_shot_prompts(text: str) -> list[Shot]:
     header_mode = ""
     header_people = ()
     header_aspect = ""
+    header_face_mask = ""
+    header_face_mode = ""
     for number, line in enumerate(lines, 1):
         match = SENTINEL.match(line.strip())
         if match:
@@ -575,6 +633,10 @@ def parse_shot_prompts(text: str) -> list[Shot]:
             header_aspect = _aspect(header.group(2), f"第 {number} 行")
         elif header_key == "blur_people":
             header_people = _blur_people(header.group(2), f"第 {number} 行")
+        elif header_key == "face_mask":
+            header_face_mask = _face_mask(header.group(2), f"第 {number} 行")
+        elif header_key == "face_mode":
+            header_face_mode = _face_mode(header.group(2), f"第 {number} 行")
         elif header_key == "hold":
             hold = _hold_seconds(header.group(2), number)
         elif header_key == "audio":
@@ -668,6 +730,12 @@ def parse_shot_prompts(text: str) -> list[Shot]:
         face_blur = ""
         for key in FACE_BLUR_KEYS & set(directives):
             face_blur = _face_blur(directives[key], f"第 {sentinel_line} 行")
+        face_mask = header_face_mask
+        for key in FACE_MASK_KEYS & set(directives):
+            face_mask = _face_mask(directives[key], f"第 {sentinel_line} 行：分镜 {index}")
+        face_mode = header_face_mode
+        for key in FACE_MODE_KEYS & set(directives):
+            face_mode = _face_mode(directives[key], f"第 {sentinel_line} 行：分镜 {index}")
         blur_people = header_people
         for key in BLUR_PEOPLE_KEYS & set(directives):
             blur_people = _blur_people(directives[key], f"第 {sentinel_line} 行：分镜 {index}")
@@ -678,13 +746,14 @@ def parse_shot_prompts(text: str) -> list[Shot]:
         for key in SEGMENTATION_KEYS & set(directives):
             segmentation = tuple(_segmentation_value(directives[key], f"第 {sentinel_line} 行：分镜 {index}").items())
         unknown = (set(directives) - {"range", "pictures", "continue", "split", "relay"} - PASSTHROUGH_KEYS - SOUND_KEYS
-                   - VIDEO_KEYS - FIRST_KEYS - TRANSITION_KEYS - FACE_BLUR_KEYS - BLUR_PEOPLE_KEYS - ASPECT_KEYS - SEGMENTATION_KEYS - MODE_KEYS)
+                   - VIDEO_KEYS - FIRST_KEYS - TRANSITION_KEYS - FACE_BLUR_KEYS - FACE_MASK_KEYS - FACE_MODE_KEYS - BLUR_PEOPLE_KEYS - ASPECT_KEYS - SEGMENTATION_KEYS - MODE_KEYS)
         if unknown:
             LOGGER.warning("Easy H3 shot prompts: 第 %d 行忽略未知字段 %s", sentinel_line, ", ".join(sorted(unknown)))
         shots.append(Shot(index=index, start=start, end=end, prompt=normalize_prompt_tags(prompt, index),
                           pictures=pictures, pictures_explicit=pictures_explicit, continues=continues, relay=relay,
                           passthrough=passthrough, splits=splits, sound=sound, hold=hold, video=video,
                           first_picture=first_picture, crossfade=crossfade, audio_window=audio_window, face_blur=face_blur,
+                          face_mask=face_mask, face_mode=face_mode,
                           blur_people=blur_people, aspect=aspect,
                           segmentation=segmentation, mode=mode))
         previous_end = end
@@ -1254,6 +1323,18 @@ def _after_task(queue: Any, item: Any, status: Any) -> None:
                 inputs["start"] = pack_start_mode(inputs.get("start"))
                 inputs["shot_index"] = str(int(progress["next"]))
             continue
+        if node.get("class_type") == "FeiHouEasyH3TelaStudio" and isinstance(inputs.get("studio"), str):
+            # Easy H3 Tela Studio with a md on its panel: the same 镜号 rule, inside its form.
+            try:
+                form = json.loads(inputs["studio"])
+            except ValueError:
+                continue
+            md = form.get("md") if isinstance(form, dict) else None
+            if isinstance(md, dict) and str(md.get("text") or "").strip() and start_mode(md.get("start")) != START_MANUAL:
+                md["start"] = start_mode(md.get("start"))
+                md["numbers"] = next_run_numbers(md.get("numbers"), progress["next"])
+                inputs["studio"] = json.dumps(form, ensure_ascii=False)
+            continue
         if node.get("class_type") != "FeiHouEasyH3ShotPrompts":
             continue
         if start_mode(inputs.get("start")) == START_MANUAL:
@@ -1267,22 +1348,40 @@ def _after_task(queue: Any, item: Any, status: Any) -> None:
     LOGGER.info("Easy H3 shot prompts: 下一块 %s 已排在队列最前面（先跑完这部片）", progress["next"])
 
 
+# Nodes that take the md block by block from Setup's segment builder (Setup then encodes nothing).
+MOTION_BLOCK_NODES = {"FeiHouEasyH3MotionSegment", "FeiHouEasyH3TelaMotion"}
+
+
 def _motion_segment_in(prompt: Any) -> bool:
-    """Does this queued graph run shots through 动作迁移分段?  Unknown graphs say yes."""
+    """Does this queued graph run shots through 动作迁移分段 (or 动作迁移·Tela)?  Unknown graphs say yes."""
     if not isinstance(prompt, dict):
         return True
-    return any(isinstance(node, dict) and node.get("class_type") == "FeiHouEasyH3MotionSegment"
+    return any(isinstance(node, dict) and node.get("class_type") in MOTION_BLOCK_NODES
                for node in prompt.values())
 
 
-def standalone_payload(payload: dict[str, Any], shot: "Shot") -> dict[str, Any]:
+STUDIO_NODES = {"FeiHouEasyH3TelaStudio"}
+
+
+def _studio_in(prompt: Any) -> bool:
+    """Does this queued graph run the blocks on Easy H3 Tela Studio (it joins the film itself)?"""
+    return isinstance(prompt, dict) and any(isinstance(node, dict) and node.get("class_type") in STUDIO_NODES
+                                            for node in prompt.values())
+
+
+def standalone_payload(payload: dict[str, Any], shot: "Shot", studio: bool = False) -> dict[str, Any]:
     """The block for a Sample Enhancer graph (v8 style): Setup encodes it itself.
 
     Joining and @continue go through the production-pack continuation
     (「视频接续（合并）」 + Video Combine V2): each series is its own pack.
+    ``studio``: Easy H3 Tela Studio runs the blocks; it does @passthrough and @transition
+    crossfade itself, so the block keeps them.
     """
     from .production_continuation import CONTINUATION_KEY, continue_shot
 
+    if studio:
+        return {**payload, "pack_key": f"shotmd_{payload['motion']['series']}",
+                "transition": "continue" if shot.continues else "cut"}
     if shot.passthrough:
         raise ValueError(f"分镜 {shot.index} 写了 @passthrough（原片直出），只能用动作迁移工作流"
                          "（「动作迁移分段」+「动作迁移收束」）跑。")
@@ -1470,6 +1569,9 @@ def shot_payload(shot: Shot, total: int, markdown_fingerprint: str, series: str,
             "audio_window": bool(shot.audio_window),
             # @face_blur: this block's source-face blur for H3 动作迁移预处理 ("" = the node's setting).
             "face_blur": shot.face_blur,
+            # @face_mask / @face_mode: this block's mask and face rendering ("" = the preprocess node's own).
+            "face_mask": shot.face_mask,
+            "face_mode": shot.face_mode,
             # @aspect: Setup's aspect ratio for this block ("" = Setup's own setting).
             "aspect": shot.aspect,
             # @blur_people: [film frame, x, y] of every person to blur ([] = the largest face of each frame).
@@ -1615,7 +1717,7 @@ class FeiHouEasyH3ShotPrompts:
         # encodes the block itself and the browser advances 镜号 after the run.
         standalone = not _motion_segment_in(prompt)
         if standalone:
-            payload = standalone_payload(payload, shot)
+            payload = standalone_payload(payload, shot, studio=_studio_in(prompt))
             remember_standalone_run(unique_id, markdown_fingerprint, block, start)
             LOGGER.info("Easy H3 shot prompts: 没有「动作迁移分段」，按采样增强工作流跑（Setup 直接编码本块，"
                         "接续 / 拼接用「视频接续（合并）」+ Video Combine V2）")

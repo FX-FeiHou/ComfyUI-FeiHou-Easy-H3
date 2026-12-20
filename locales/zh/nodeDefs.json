@@ -440,13 +440,31 @@
         "name": "模式"
       },
       "face_blur_on": {
-        "name": "脸部模糊"
+        "name": "原片白模"
       },
       "face_blur": {
-        "name": "模糊档位"
+        "name": "白模底层档位"
       },
       "face_detector": {
         "name": "人脸检测模型"
+      },
+      "face_recognizer": {
+        "name": "人脸识别模型"
+      },
+      "face_mask": {
+        "name": "遮罩尺寸"
+      },
+      "face_mask_up": {
+        "name": "遮罩偏移"
+      },
+      "face_mode": {
+        "name": "脸部渲染（已固定白模）"
+      },
+      "face_depth": {
+        "name": "白模强度"
+      },
+      "face_device": {
+        "name": "推理设备"
       },
       "shot_prompts": {
         "name": "分镜提示词"

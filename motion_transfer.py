@@ -661,11 +661,13 @@ def _apply_tail_guide(conditioning, video_vae, tail, frames: int, width: int, he
         conditioning, {"minimax_keyframes": [guide], "minimax_frame_count": int(length)})
 
 
-def _remake_options(remake: bool, face_blur=None, detector: str = remake_mode.FACE_DETECTOR, people=None) -> dict:
+def _remake_options(remake: bool, face_blur=None, detector: str = remake_mode.FACE_DETECTOR, people=None,
+                    render=None) -> dict:
     """builder.build options: Remake 替换 and/or 原片脸部模糊 (face_blur = a level or "auto").
 
     Without Remake the blur still applies: H3 原生 blurs reference video 1 before it is
     encoded as <Video 1>.  ``people`` = the key of the recognised @blur_people, None = the largest face.
+    ``render`` = the run's 遮罩尺寸 / 脸部渲染 (``_block_face_render``), None = the face ellipse blurred.
     """
     if not remake and not face_blur:
         return {}
@@ -675,6 +677,8 @@ def _remake_options(remake: bool, face_blur=None, detector: str = remake_mode.FA
     options.update(face_blur=face_blur, face_detector=str(detector))
     if people:
         options["face_people"] = people
+    if render:
+        options["face_render"] = render
     return options
 
 
@@ -751,14 +755,50 @@ def _block_face_blur(preprocess, shot) -> tuple:
     Without the preprocess node, or with it set to 关, nothing is blurred.
     """
     if not isinstance(preprocess, dict) or preprocess.get("face_blur") is None:
-        if isinstance(shot, dict) and shot.get("face_blur") not in (None, "", "off"):
-            LOGGER.info("Easy H3 动作迁移：md 写了 @face_blur %s，但没接「H3 动作迁移预处理」或它的脸部模糊是 关，不模糊",
-                        shot.get("face_blur"))
+        if isinstance(shot, dict) and (shot.get("face_blur") not in (None, "", "off") or _white_written(shot)):
+            LOGGER.info("Easy H3 动作迁移：md 要原片白模，但没接「H3 动作迁移预处理」或它的原片白模是 关，不处理")
         return None, remake_mode.FACE_DETECTOR
     detector = str(preprocess.get("face_detector") or remake_mode.FACE_DETECTOR)
+    if isinstance(shot, dict) and str(shot.get("face_mode") or "") == "off":
+        return None, detector                      # @face_mode off: this block keeps its face
     written = str(shot.get("face_blur") or "") if isinstance(shot, dict) else ""
     setting = remake_mode.parse_face_blur(written) if written else preprocess["face_blur"]
+    if setting is None and _white_written(shot):
+        setting = preprocess["face_blur"] or remake_mode.parse_face_blur(remake_mode.FACE_BLUR_AUTO)
     return setting, detector
+
+
+def _white_written(shot) -> bool:
+    """The block (or md header) writes @face_mode white (or an old blur, which is white now)."""
+    return isinstance(shot, dict) and str(shot.get("face_mode") or "").startswith(remake_mode.FACE_MODE_WHITE)
+
+
+def _block_face_render(preprocess, shot):
+    """{"mask": (scale, up), "mode": "white_model[:1-6]"} of this run, or None without the node.
+
+    The md block's @face_mask / @face_mode (or the md header's) over the preprocess node's values.
+    The face is always 白模: blur (old widgets, old mds, old preprocess dicts) renders as 白模.
+    """
+    if not isinstance(preprocess, dict):
+        return None
+    written_mask = str(shot.get("face_mask") or "") if isinstance(shot, dict) else ""
+    written_mode = str(shot.get("face_mode") or "") if isinstance(shot, dict) else ""
+    mask = remake_mode.parse_face_mask(written_mask) if written_mask else preprocess.get("face_mask")
+    mode = written_mode or preprocess.get("face_mode") or None
+    if remake_mode.white_model_level(mode) <= 0:
+        mode = remake_mode.FACE_MODE_WHITE          # blur and old settings: 白模
+    if mask is not None:
+        mask = (float(mask[0]), float(mask[1]))
+    return {"mask": mask, "mode": mode}
+
+
+def _describe_render(render) -> str:
+    """遮罩 / 白模 of a run for the log."""
+    if not render:
+        return "遮罩 100%"
+    text = remake_mode.describe_mask(render.get("mask"))
+    level = remake_mode.white_model_level(render.get("mode"))
+    return f"{text}，白模 {round(level * 6)} 挡" if level else text
 
 
 def _native_face_blur(setting, shot):
@@ -769,11 +809,11 @@ def _native_face_blur(setting, shot):
     @face_blur keep their native runs unblurred.
     """
     written = str(shot.get("face_blur") or "") if isinstance(shot, dict) else ""
-    if not written or written == "off" or not setting:
+    if not setting or (not _white_written(shot) and (not written or written == "off")):
         if setting:
-            LOGGER.info("Easy H3 动作迁移预处理：H3 原生（没开 Remake），本块 md 没写 @face_blur，不模糊")
+            LOGGER.info("Easy H3 动作迁移预处理：H3 原生（没开 Remake），本块 md 没写 @face_mode white，原片的脸不处理")
         return None
-    LOGGER.info("Easy H3 动作迁移预处理：H3 原生，按本块 md 的 @face_blur 模糊参考视频 1 的脸")
+    LOGGER.info("Easy H3 动作迁移预处理：H3 原生，按本块 md 把参考视频 1 的脸做成白模")
     return setting
 
 
@@ -975,7 +1015,8 @@ def _join_audio(parts: list) -> dict | None:
 
 def _prepare_fixed_segments(h3_context, builder, length: int, overlap: int, max_segments: int,
                             start: str, width: int, height: int, fps: float, soundtrack: bool = True,
-                            remake: bool = False, face_blur=None, face_detector: str = remake_mode.FACE_DETECTOR):
+                            remake: bool = False, face_blur=None, face_detector: str = remake_mode.FACE_DETECTOR,
+                            face_render=None):
     """Fixed-length segmentation: one ``segment_frames`` window per run (no shot list)."""
     step = length - overlap
     total = _segment_count(builder.source_frames, length, step)
@@ -995,7 +1036,7 @@ def _prepare_fixed_segments(h3_context, builder, length: int, overlap: int, max_
     _RUN.update(builder=builder, builder_signature=builder.signature)
     index = int(_RUN["next"])
     frame_start = index * step
-    options = _remake_options(remake, face_blur, face_detector)
+    options = _remake_options(remake, face_blur, face_detector, render=face_render)
     conditioning, latent = builder.build(frame_start, length, width, height, soundtrack=soundtrack, **options)
     if index > 0:
         previous_video, _audio = _split_av(_RUN["previous"]["samples"])
@@ -1019,7 +1060,7 @@ def _prepare_fixed_segments(h3_context, builder, length: int, overlap: int, max_
              "source_window": getattr(builder, "source_window", None),
              "video_vae": h3_context.video_vae, "audio_vae": h3_context.audio_vae, "fps": fps,
              "window_start": frame_start, "window_length": length, "remake": remake, "face_blur": face_blur,
-             "face_detector": face_detector,
+             "face_detector": face_detector, "face_render": face_render,
              "skip": 0 if index == 0 else overlap, "keep": length - (0 if index == 0 else overlap)}
     return conditioning, latent, state, index, count, total
 
@@ -1028,7 +1069,7 @@ def _prepare_shot_block(h3_context, builder, shot: dict, overlap: int, width: in
                         soundtrack: bool = True, context: tuple[int, int] | None = None,
                         segment_length: int | None = None, context_segment: int | None = None,
                         remake: bool = False, face_blur=None, face_detector: str = remake_mode.FACE_DETECTOR,
-                        face_people=None):
+                        face_people=None, face_render=None):
     """One sampling segment of the current markdown shot block.
 
     ``context`` = (window frames, overlap frames): the whole block is one
@@ -1173,14 +1214,16 @@ def _prepare_shot_block(h3_context, builder, shot: dict, overlap: int, width: in
         conditioning, latent = _clip_conditioning(h3_context, builder, segment.start, segment.length, width, height,
                                                   windows, None, 0, None,
                                                   end=block_start + block_frames, soundtrack=soundtrack,
-                                                  **_remake_options(remake, face_blur, face_detector, face_people))
+                                                  **_remake_options(remake, face_blur, face_detector, face_people,
+                                                                    face_render))
         latent = _apply_relay(latent, relay_head, h3_context.video_vae, width, height, hold_audio=not remake)
     else:
         conditioning, latent = _clip_conditioning(h3_context, builder, segment.start, segment.length, width, height,
                                                   windows, None if independent else _RUN.get("tail"),
                                                   0 if independent else segment.skip, first,
                                                   end=block_start + block_frames, soundtrack=soundtrack,
-                                                  **_remake_options(remake, face_blur, face_detector, face_people))
+                                                  **_remake_options(remake, face_blur, face_detector, face_people,
+                                                                    face_render))
     state = {"run": _RUN, "mode": "block", "index": index, "count": len(plan), "skip": segment.skip,
              "windows": windows, "context_windows": len(windows) if windows else 0, "first": first,
              "blend": blend, "independent": independent,
@@ -1194,7 +1237,7 @@ def _prepare_shot_block(h3_context, builder, shot: dict, overlap: int, width: in
              "video_vae": h3_context.video_vae, "audio_vae": h3_context.audio_vae, "fps": fps,
              "window_start": segment.start, "window_length": segment.length, "remake": remake,
              "face_blur": face_blur, "face_detector": face_detector, "face_people": face_people,
-             "relay_head": relay_head, "relay_next": relay_next and index + 1 >= len(plan)}
+             "face_render": face_render, "relay_head": relay_head, "relay_next": relay_next and index + 1 >= len(plan)}
     return conditioning, latent, state, index, len(plan), blocks
 
 
@@ -1217,7 +1260,7 @@ def _window_context(h3_context, builder, state, conditioning, latent, soundtrack
         options = {"soundtrack": soundtrack, "trigger_prefix": trigger_prefix}
         options.update(_remake_options(bool(state.get("remake")), state.get("face_blur"),
                                        state.get("face_detector") or remake_mode.FACE_DETECTOR,
-                                       state.get("face_people")))
+                                       state.get("face_people"), state.get("face_render")))
         if end is not None:
             options["end"] = end
         relay_head = state.get("relay_head")
@@ -1549,10 +1592,13 @@ class FeiHouEasyH3MotionSegment:
             remake, face_blur = False, None
         if face_blur and not remake:
             face_blur = _native_face_blur(face_blur, shot)
-        face_people = None
+        face_people = face_render = None
         if face_blur:
-            LOGGER.info("Easy H3 动作迁移预处理：本段原片脸部模糊 %s（%s）",
-                        "自动" if face_blur == "auto" else f"{face_blur} 档", face_detector)
+            face_render = _block_face_render(preprocess, shot)
+            if isinstance(preprocess, dict) and preprocess.get("face_device"):
+                remake_mode.set_device(preprocess["face_device"])
+            LOGGER.info("Easy H3 动作迁移预处理：本段原片脸部模糊 %s（%s，%s）",
+                        "自动" if face_blur == "auto" else f"{face_blur} 档", face_detector, _describe_render(face_render))
             face_people = _block_people(builder, shot, face_detector, _preprocess_recognizer(preprocess))
         if remake:
             # The Remake LoRA comes from the workflow's LoRA list (bypass, strength 1).
@@ -1580,11 +1626,12 @@ class FeiHouEasyH3MotionSegment:
                 h3_context, builder, shot, overlap, width, height, fps, soundtrack, context,
                 length if frame_window else None,
                 _context_segment_frames(context_segment) if context is not None else None, remake, face_blur, face_detector,
-                face_people)
+                face_people, face_render)
             state["crossfade"] = _crossfade_frames(crossfade_frames)
         else:
             conditioning, latent, state, index, count, total = _prepare_fixed_segments(
-                h3_context, builder, length, overlap, 0, start, width, height, fps, soundtrack, remake, face_blur, face_detector)
+                h3_context, builder, length, overlap, 0, start, width, height, fps, soundtrack, remake, face_blur, face_detector,
+                face_render)
 
         context = _window_context(h3_context, builder, state, conditioning, latent, soundtrack)
         noise = _segment_noise()
@@ -1925,6 +1972,19 @@ class FeiHouEasyH3MotionCollect:
         return {"ui": ui, "result": (frames, _film_audio(audio), _film_audio(generated_audio), None, fps)}
 
 
+# 脸部渲染 choices of the preprocess node; 白模 carries its 白模强度 as "white_model:<1-5>" (6 = pure depth).
+FACE_MODE_BLUR_LABEL, FACE_MODE_WHITE_LABEL = "模糊", "白模（深度）"
+
+
+def _face_mode_value(label, depth=6):
+    """The node's 白模强度 → "white_model[:1-5]".  脸部渲染 is hidden: a saved 模糊 is 白模 now."""
+    try:
+        level = max(1, min(6, int(depth)))
+    except (TypeError, ValueError):
+        level = 6
+    return remake_mode.FACE_MODE_WHITE if level == 6 else f"{remake_mode.FACE_MODE_WHITE}:{level}"
+
+
 class FeiHouEasyH3MotionPreprocess:
     """H3 动作迁移预处理: 关闭 / 自动 / 人物替换 (Remake + face blur)."""
 
@@ -1937,9 +1997,11 @@ class FeiHouEasyH3MotionPreprocess:
         "模式：关闭 = H3 原生；自动 = 每块按分镜 md 的 @mode（swap / off，没写就关闭）；"
         "人物替换 = Remake 替换（配 Viggle Remake LoRA）。"
         "口播块（@video none）一律关闭。"
-        "脸部模糊：参考视频 1 送进模型前，逐帧检测人脸、把脸（眉毛到下巴的椭圆，柔边）高斯模糊，原片那张脸的长相信号变弱，"
-        "半身和特写的脸更多从参考图来；头的位置、转头、眨眼、张嘴的明暗还在。成片音轨、颜色匹配和原片直出都用没模糊的原片。"
-        "分镜 md 每块可写 @face_blur off/auto/1–5，写了就按它，没写就按这里。H3 原生（不用 Remake）的块也能模糊：只有那一块写了 @face_blur 才模糊参考视频 1 的脸，减少原片长相和表情传过去。"
+        "原片白模：参考视频 1 送进模型前，逐帧找到人脸，把整个头部（头发+脸）画成灰色深度图：原片那个人的长相去掉，"
+        "表情、眼睛、嘴型的起伏还在，换上去的人跟着原片的表情走。成片音轨、颜色匹配和原片直出都用没处理的原片。"
+        "人物替换（Remake）的块按这里的开关；H3 原生（不用 Remake）的块只有 md 那一块写了 @face_mode white 才处理。"
+        "md 每块可写 @face_mode white / off。旧工作流的「模糊」和旧 md 的 @face_blur / @face_mode blur 都按白模处理；"
+        "本机没有深度模型时临时用模糊代替并在日志里说明。"
     )
 
     @classmethod
@@ -1952,27 +2014,57 @@ class FeiHouEasyH3MotionPreprocess:
                            "参考图是目标人物；采样固定用它的 6 步 swap 曲线，接续段用上一段的整 17 帧当干净前缀；"
                            "Remake LoRA 放在工作流前面的 LoRA 列表里（旁路、强度 1），关掉加速 LoRA，cfg 保持 1。"}),
             "face_blur_on": ("BOOLEAN", {"default": True, "label_on": "开启", "label_off": "关闭",
-                "tooltip": "原片脸部模糊的总开关。人物替换（Remake）按下面的档位模糊；H3 原生只在分镜 md 那一块写了 @face_blur 时模糊参考视频 1 的脸。关闭时都不模糊，md 里的 @face_blur 也不起作用，下面两项变灰。"}),
+                "tooltip": "原片白模的总开关：把参考视频 1 里原人物的整个头部画成灰色深度图，去掉长相、留下表情。"
+                           "人物替换（Remake）的块都处理；H3 原生只在分镜 md 那一块写了 @face_mode white 时处理。"
+                           "关闭时都不处理，md 里写的也不起作用。"}),
             "face_blur": ([c for c in remake_mode.FACE_BLUR_CHOICES if c != remake_mode.FACE_BLUR_OFF],
                           {"default": remake_mode.FACE_BLUR_AUTO,
                 "tooltip": "自动：按每一帧脸在画面里的大小定档，远景小脸几乎不模糊，半身约 2–3 档，脸部特写到 5 档，相邻帧平滑过渡；"
-                           "1–5 档：固定强度，越高越糊，原片长相去得越干净，表情和口型传过去得越少（5 档基本只剩头的位置和眼嘴的明暗）。"
-                           "分镜 md 每块写 @face_blur 关/自动/1–5 时按 md。"}),
-            "face_detector": (remake_mode.detector_choices(), {
-                "tooltip": "人脸检测模型（models/ultralytics/bbox/）。推荐 face_yolov8m.pt：精度和速度最平衡；"
-                           "face_yolov9c.pt 精度略高、慢一些；n/s 版本快但侧脸和小脸容易漏。"}),
+                           "1–6 档：固定强度，越高越糊，原片长相去得越干净，表情和口型传过去得越少（5 档基本只剩头的位置和眼嘴的明暗）。"
+                           "换不掉原片的脸时用 6 档：脸框很小时 4–5 档只糊掉很少的像素，6 档才抹到认不出。"
+                           "分镜 md 每块写 @face_blur off/auto/1–6 时按 md。"}),
+            "face_detector": (remake_mode.detector_choices(), {"default": remake_mode.FACE_DETECTOR,
+                "tooltip": "人脸检测模型。默认 scrfd_det_10g（insightface 的 SCRFD，用 models/insightface/models/buffalo_l/det_10g.onnx，"
+                           "和认人用的同一个包）：正脸侧脸小脸都稳，检测框比 YOLO 紧，竖屏全身也落在脸上；"
+                           "也可选 models/ultralytics/bbox/ 里的 YOLO：face_yolov8m.pt 精度和速度平衡，n/s 版本快但侧脸和小脸容易漏。"}),
             "face_recognizer": (remake_mode.recognizer_choices(), {"default": remake_mode.RECOGNIZER_DEFAULT,
                 "tooltip": "人脸识别模型：md 写了 @blur_people（只模糊指定的人）时，用它认出每一帧里的脸是谁。"
                            "列出 models/insightface/models/ 下同时有 2d106det.onnx（对齐五官）和识别模型的包。"
                            "默认 buffalo_l/w600k_r50.onnx（ArcFace R50，WebFace600K 训练，正脸侧脸都认得准）；"
                            "antelopev2/glintr100.onnx 是更大的 R100，稍慢。没写 @blur_people 时不用。"}),
+            "face_mask": ("INT", {"default": remake_mode.MASK_SIZE_DEFAULT_PCT, "min": int(remake_mode.MASK_SCALE_MIN * 100),
+                                  "max": int(remake_mode.MASK_SCALE_MAX * 100), "step": 5, "display": "slider",
+                "tooltip": "遮罩尺寸：模糊的椭圆按脸框多大。100% 只遮脸（眉毛到下巴、两颊之间），原片的头发还是清晰的，换人时发型会跟着原片走；"
+                           "130%（默认）连头发一起遮，发型更多从参考图来；再大容易连肩颈和背景一起糊。只影响模糊，白模按整个头部。"
+                           "分镜 md 写 @face_mask 130 时按 md。"}),
+            "face_mask_up": ("INT", {"default": remake_mode.MASK_UP_DEFAULT_PCT, "min": int(remake_mode.MASK_UP_MIN * 100),
+                                     "max": int(remake_mode.MASK_UP_MAX * 100), "step": 5, "display": "slider",
+                "tooltip": "遮罩偏移：把遮罩上下挪脸框高度的百分之几。正数往上（盖头顶，短发、贴头皮的发型），"
+                           "负数往下（盖垂到肩上的头发，长发，默认 -10%）；0 = 不挪。分镜 md 写 @face_mask 130,-10 时按 md。"}),
+            "face_mode": ([FACE_MODE_BLUR_LABEL, FACE_MODE_WHITE_LABEL], {"default": FACE_MODE_WHITE_LABEL,
+                "tooltip": "脸部渲染：遮罩里的原片脸怎么处理。模糊（默认）：高斯模糊，Remake 就是按这个训练的，最稳；"
+                           "白模（深度）：把整个头部（头发+脸，MediaPipe 人像分割）画成灰色深度图（Depth-Anything-V2，近处亮），"
+                           "身份一样抹掉，但保留原片表情的起伏，换出来的人更跟原片的表情走；手、身体、背景不动。"
+                           "深度图不在 Remake 的训练分布里，先小段试。需要 mediapipe、models/mediapipe/selfie_multiclass_256x256.tflite "
+                           "和 depth_anything_v2_vitl（models/depthanything/ 或 models/annotator/depth-anything/），不会自动下载。"
+                           "分镜 md 写 @face_mode white / blur 时按 md。"}),
+            "face_depth": ("INT", {"default": 6, "min": 1, "max": 6, "step": 1, "display": "slider",
+                "tooltip": "白模强度：深度图有多实。6（默认）= 纯深度图，表情引导最强；"
+                           "4–5 = 深度浮雕淡一些，更接近 Remake 训练时的画面，换人一致性更好；1 = 深度很淡。"}),
+            "face_device": (remake_mode.DEVICE_CHOICES, {"default": remake_mode.DEVICE_AUTO,
+                "tooltip": "推理设备：人脸检测（SCRFD）和人脸识别（ONNX）跑在哪。自动：onnxruntime 有 CUDA 就用显卡，没有就用 CPU；"
+                           "GPU：用显卡，起不来时退回 CPU；CPU：显存全留给模型。显卡一般快 2–4 倍。"
+                           "YOLO 检测、深度模型和视频解码不受它影响。"}),
         }, "optional": {
             "shot_prompts": (SHOT_TYPE, {"forceInput": True, "tooltip":
-                "可选：接「分镜提示词」的 production_shot。接上后预览按本块 md 的 @face_blur；不接时预览按本节点的档位（实际采样仍按 md）。"}),
+                "可选：接「分镜提示词」的 production_shot。接上后预览按本块 md 的 @face_blur / @face_mask / @face_mode；"
+                "不接时预览按本节点的设置（实际采样仍按 md）。"}),
         }, "hidden": {"unique_id": "UNIQUE_ID"}}
 
     def apply(self, h3_context, mode=MODE_AUTO, face_blur_on=True, face_blur=remake_mode.FACE_BLUR_AUTO,
               face_detector=remake_mode.FACE_DETECTOR, face_recognizer=remake_mode.RECOGNIZER_DEFAULT,
+              face_mask=remake_mode.MASK_SIZE_DEFAULT_PCT, face_mask_up=remake_mode.MASK_UP_DEFAULT_PCT,
+              face_mode=FACE_MODE_WHITE_LABEL, face_depth=6, face_device=remake_mode.DEVICE_AUTO,
               shot_prompts=None, unique_id=None, remake=None, **_removed):
         """Talk blocks (@video none) skip every mode: Motion Segment turns them off there.
         ``remake`` is the switch saved before 模式 (on = 人物替换, off = 关闭)."""
@@ -1986,42 +2078,50 @@ class FeiHouEasyH3MotionPreprocess:
         if mode not in PREPROCESS_MODES:
             raise ValueError(f"H3 动作迁移预处理：模式只能是 {' / '.join(PREPROCESS_MODES)}，实际是 {mode!r}")
         setting = remake_mode.parse_face_blur(face_blur) if face_blur_on else None
-        LOGGER.info("Easy H3 动作迁移预处理：%s，脸部模糊 %s，检测模型 %s",
+        mask = remake_mode.parse_face_mask(f"{int(face_mask)},{int(face_mask_up)}")
+        render_mode = _face_mode_value(face_mode, face_depth)
+        device = remake_mode.set_device(face_device)
+        LOGGER.info("Easy H3 动作迁移预处理：%s，原片白模 %s，检测模型 %s，%s，推理设备 %s（实际 %s）",
                     mode,
-                    f"{face_blur}（md 每块的 @face_blur 优先）" if setting else "关闭", face_detector)
+                    "开（md 每块的 @face_mode 优先）" if setting else "关闭", face_detector,
+                    _describe_render({"mask": mask, "mode": render_mode}), face_device, device.upper())
         preprocess = {"mode": mode, "remake": mode == MODE_SWAP, "face_blur": setting, "face_detector": str(face_detector),
-                      "face_recognizer": str(face_recognizer)}
+                      "face_recognizer": str(face_recognizer), "face_mask": mask, "face_mode": render_mode,
+                      "face_device": str(face_device)}
         result = replace(h3_context, motion_preprocess=preprocess)
         shot = shot_prompts.get("motion") if isinstance(shot_prompts, dict) else None
         block_mode = _block_mode(preprocess, shot)
         remake = block_mode == MODE_SWAP
-        preview = {"summary": "人物替换，脸部模糊已关闭" if remake else f"{block_mode}，不模糊"}
+        preview = {"summary": "人物替换，原片白模已关闭" if remake else f"{block_mode}，原片的脸不处理"}
         if not remake and mode == MODE_AUTO and not shot:
             # 自动 without the md here: Motion Segment still follows each block's @mode.
-            preview = {"summary": "操作是「自动」：实际采样时由「动作迁移分段」按每块 md 的 @mode 决定换不换人、模糊不模糊。"
-                                  "本节点没接「分镜提示词」，所以这里看不到模糊预览；要预览就把分镜提示词也接到本节点。"}
+            preview = {"summary": "操作是「自动」：实际采样时由「动作迁移分段」按每块 md 的 @mode 决定换不换人、做不做白模。"
+                                  "本节点没接「分镜提示词」，所以这里看不到白模预览；要预览就把分镜提示词也接到本节点。"}
         elif not remake and mode == MODE_AUTO and not shot.get("mode"):
             # 自动 with an md block that has no @mode: H3 原生; blurred only when the block writes @face_blur.
             preview = {"summary": "操作是「自动」，本块 md 没写 @mode swap，所以按 H3 原生换人（不用 Remake）。"
-                                  "本块 md 没写 @face_blur，不模糊；要模糊原片的脸，在这一块写 @face_blur 1–5 或 auto。"}
+                                  "本块 md 没写 @face_mode white，原片的脸不处理；要处理就在这一块写 @face_mode white。"}
         native_blur = bool(not remake and setting and shot and shot.get("video") is not False
-                           and str(shot.get("face_blur") or "") not in ("", "off"))
+                           and str(shot.get("face_mode") or "") != "off"
+                           and (str(shot.get("face_blur") or "") not in ("", "off") or _white_written(shot)))
         if shot and shot.get("video") is False:
-            preview = {"summary": f"分镜 {shot.get('block')} 是口播块（@video none），不送参考视频，不做人物替换和脸部模糊"}
+            preview = {"summary": f"分镜 {shot.get('block')} 是口播块（@video none），不送参考视频，不做人物替换和白模"}
         elif native_blur:
             block_setting, detector = _block_face_blur(preprocess, shot)
-            preview = self._preview(h3_context, block_setting, detector, shot, str(face_recognizer))
-            preview["summary"] = "H3 原生（不用 Remake），按本块 md 的 @face_blur 模糊参考视频 1 的脸。" + str(preview.get("summary") or "")
+            preview = self._preview(h3_context, block_setting, detector, shot, str(face_recognizer),
+                                    _block_face_render(preprocess, shot))
+            preview["summary"] = "H3 原生（不用 Remake），按本块 md 把参考视频 1 的脸做成白模。" + str(preview.get("summary") or "")
         elif remake and setting:
             block_setting, detector = _block_face_blur(preprocess, shot)
             if block_setting:
-                preview = self._preview(h3_context, block_setting, detector, shot, str(face_recognizer))
+                preview = self._preview(h3_context, block_setting, detector, shot, str(face_recognizer),
+                                        _block_face_render(preprocess, shot))
             else:
-                preview = {"summary": "本块 md 写了 @face_blur 关，不模糊"}
+                preview = {"summary": "本块 md 写了不处理原片的脸（@face_mode off）"}
         return {"ui": {"feihou_preprocess": [preview]}, "result": (result,)}
 
     @staticmethod
-    def _preview(h3_context, setting, detector, shot, recognizer=remake_mode.RECOGNIZER_DEFAULT):
+    def _preview(h3_context, setting, detector, shot, recognizer=remake_mode.RECOGNIZER_DEFAULT, render=None):
         """Detect the faces of the whole block (progress bar), then write the blurred preview video."""
         builder = getattr(h3_context, "segment_builder", None)
         window = getattr(builder, "source_window", None)
@@ -2059,12 +2159,18 @@ class FeiHouEasyH3MotionPreprocess:
         subfolder = "feihou_preprocess"
         folder = os.path.join(folder_paths.get_temp_directory(), subfolder)
         os.makedirs(folder, exist_ok=True)
+        options = remake_mode.render_options(render)
+        options["face_mode"] = remake_mode.as_white(options.get("face_mode"))
         remake_mode.write_preview(os.path.join(folder, name), canvas, count, tracks, divisors, chunk=chunk,
-                                  progress=lambda done: bar.update_absolute(count + done, count * 2))
+                                  progress=lambda done: bar.update_absolute(count + done, count * 2),
+                                  detector=detector, people_only=bool(vectors), **options)
         block = f"分镜 {shot.get('block')} · " if isinstance(shot, dict) and shot.get("block") else ""
-        who = (f"{found} 帧认出要模糊的 {len(tracks)} 个人" if vectors else f"{found} 帧检测到人脸")
-        summary = (f"{block}{count} 帧（{count / h3.FPS:.1f} 秒）{width}x{height}，{who}，"
-                   f"脸部模糊 {remake_mode.describe_plan(boxes, setting, height)}")
+        where = "显卡" if remake_mode.effective_device() == "cuda" else "CPU"
+        who = (f"{found} 帧认出要模糊的 {len(tracks)} 个人" if vectors else f"{found} 帧检测到人脸") + f"（人脸推理 {where}）"
+        level = remake_mode.white_model_level(options.get("face_mode"))
+        rendered = (f"原片白模（强度 {round(level * 6)}，整个头部）" if level
+                    else f"本机没有深度模型，临时模糊 {remake_mode.describe_plan(boxes, setting, height, options.get('mask'))}")
+        summary = f"{block}{count} 帧（{count / h3.FPS:.1f} 秒）{width}x{height}，{who}，{rendered}"
         LOGGER.info("Easy H3 动作迁移预处理：预览 %s", summary)
         return {"filename": name, "subfolder": subfolder, "type": "temp", "format": "video/h264-mp4",
                 "summary": summary}

@@ -80,3 +80,14 @@ That code is published under the Apache License, Version 2.0
 (https://www.apache.org/licenses/LICENSE-2.0). remake.py carries its SPDX
 identifier; the adapted parts are the 2 fps time-stamp labels, the held
 target audio, the keyframe release below sigma 0.9 and the clean prefix.
+
+The 白模（深度） face rendering of H3 动作迁移预处理 runs a vendored copy of the
+Depth-Anything-V2 network (with Meta's DINOv2 layers):
+  Depth-Anything-V2
+  https://github.com/DepthAnything/Depth-Anything-V2
+  DINOv2
+  https://github.com/facebookresearch/dinov2
+Both are published under the Apache License, Version 2.0; the code is in
+third_party/depth_anything_v2/ and the license text in
+LICENSES/Apache-2.0-Depth-Anything-V2.txt. Only the imports and the input
+device were changed. No model weights are included.

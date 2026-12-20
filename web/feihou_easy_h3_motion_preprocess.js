@@ -1,5 +1,7 @@
-// H3 动作迁移预处理: every option stays visible; 模式 lights up its own and
-// greys out the rest (关闭 / 自动: all grey; 人物替换: the face blur, whose level and detector also follow the face-blur switch).
+// H3 动作迁移预处理: 模式 lights up its own options and greys out the rest (关闭 / 自动: all grey;
+// 人物替换: 原片白模 and, with it on, 白模强度, detector, recognizer and device).  The source face is always
+// 白模 now: the blur level, mask and 脸部渲染 widgets stay (old saves keep their positions) but are hidden,
+// and a saved 脸部渲染 = 模糊 becomes 白模.
 // Migrates older saves and shows the blurred preview video.
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
@@ -7,8 +9,13 @@ import { api } from "../../scripts/api.js";
 const NODE = "FeiHouEasyH3MotionPreprocess";
 const MODE = "mode";
 const TOGGLE = "face_blur_on";
-const DEPENDENT = ["face_blur", "face_detector", "face_recognizer"];
+const RENDER = "face_mode";
+const DEPTH = "face_depth";
+const DEPENDENT = ["face_blur", "face_detector", "face_recognizer", "face_mask", "face_mask_up", RENDER, DEPTH,
+  "face_device"];
 const SWAP_WIDGETS = [TOGGLE, ...DEPENDENT];
+const HIDDEN = new Set(["face_blur", "face_mask", "face_mask_up", RENDER]);
+const WHITE = "白模（深度）";
 const SWAP = "人物替换";
 const OFF = "关闭";
 // widgets_values before 模式: [remake, face_blur_on, face_blur, face_detector] (the RH edition
@@ -30,8 +37,23 @@ const OLD_LAYOUTS = [
 
 const widgetOf = (node, name) => node.widgets?.find((w) => w.name === name);
 
+function hide(widget) {
+  if (!widget || widget.__h3Hidden) return;
+  widget.__h3Hidden = true;
+  widget.hidden = true;
+  widget.options = widget.options || {};
+  widget.options.hidden = true;
+  widget.computeSize = () => [0, -4];
+}
+
 function setDisabled(widget, disabled) {
   if (!widget) return;
+  if (HIDDEN.has(widget.name)) {
+    hide(widget);
+    widget.disabled = true;
+    widget.options.disabled = true;
+    return;
+  }
   widget.hidden = false;   // an earlier version hid them
   widget.disabled = disabled;
   widget.options = widget.options || {};
@@ -39,20 +61,24 @@ function setDisabled(widget, disabled) {
   widget.options.disabled = disabled;
 }
 
-function enabledFor(mode, faceBlurOn) {
-  if (mode === SWAP) return new Set(faceBlurOn ? SWAP_WIDGETS : [TOGGLE]);
-  return new Set();   // 关闭 / 自动: the md or nothing decides
+function enabledFor(mode, faceBlurOn, white) {
+  if (mode !== SWAP) return new Set();   // 关闭 / 自动: the md or nothing decides
+  if (!faceBlurOn) return new Set([TOGGLE]);
+  return new Set(SWAP_WIDGETS);
 }
 
 function sync(node) {
   const mode = widgetOf(node, MODE)?.value;
-  const enabled = enabledFor(mode, !!widgetOf(node, TOGGLE)?.value);
+  const render = widgetOf(node, RENDER);
+  if (render && render.value !== WHITE) setValue(render, WHITE);   // 模糊 is gone: white model only
+  const white = true;
+  const enabled = enabledFor(mode, !!widgetOf(node, TOGGLE)?.value, white);
   for (const name of SWAP_WIDGETS) setDisabled(widgetOf(node, name), !enabled.has(name));
   node.setDirtyCanvas?.(true, true);
 }
 
 function watch(node) {
-  for (const name of [MODE, TOGGLE]) {
+  for (const name of [MODE, TOGGLE, RENDER]) {
     const widget = widgetOf(node, name);
     if (!widget || widget.__h3PreprocessWatched) continue;
     widget.__h3PreprocessWatched = true;
@@ -84,6 +110,12 @@ function migrate(node, info) {
   if (typeof values[0] === "boolean") {
     old = Object.fromEntries(LEGACY.map((name, index) => [name, values[index]]));
     old.mode = old.remake ? SWAP : OFF;
+  } else if (values.length === 6 && /\.safetensors$/i.test(String(values[1] ?? ""))
+             && typeof values[2] === "string" && values[5] === "") {
+    // Saved with the Remake LoRA choice and no 脸部模糊 switch (the long-video v3 workflows):
+    // [mode, remake_lora, face_blur, face_detector, face_recognizer, preview].
+    old = { mode: values[0], face_blur_on: true, face_blur: values[2], face_detector: values[3],
+      face_recognizer: values[4] };
   } else {
     // Two 6-value layouts: the guide_steps one has a number in its 6th slot, the Remake LoRA one 人脸识别模型 (text).
     const layout = OLD_LAYOUTS.find((names) => names.length === values.length

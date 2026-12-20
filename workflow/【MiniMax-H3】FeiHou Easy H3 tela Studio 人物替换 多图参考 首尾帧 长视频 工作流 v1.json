@@ -1,0 +1,556 @@
+{
+  "id": "9c4e2f1a-3b6d-4a8e-b7c5-1d2e3f4a5b6c",
+  "revision": 0,
+  "last_node_id": 7,
+  "last_link_id": 7,
+  "nodes": [
+    {
+      "id": 5,
+      "type": "FeiHouEasyH3TelaModels",
+      "pos": [
+        58.732782369145525,
+        76.66666666666661
+      ],
+      "size": [
+        503.4159779614324,
+        285
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-feihou-easy-h3",
+        "ver": "25d5188a0ec0330d4101e7cb6f72afcd50a811ac",
+        "Node name for S&R": "FeiHouEasyH3TelaModels",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "checkpoint",
+          "name": "checkpoint",
+          "type": "COMBO",
+          "widget": {
+            "name": "checkpoint"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "text_encoder",
+          "name": "text_encoder",
+          "type": "COMBO",
+          "widget": {
+            "name": "text_encoder"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "vae_encode",
+          "name": "vae_encode",
+          "type": "COMBO",
+          "widget": {
+            "name": "vae_encode"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "spark",
+          "name": "spark",
+          "type": "COMBO",
+          "widget": {
+            "name": "spark"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "vram_budget",
+          "name": "vram_budget",
+          "type": "STRING",
+          "widget": {
+            "name": "vram_budget"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tela_path",
+          "name": "tela_path",
+          "type": "STRING",
+          "widget": {
+            "name": "tela_path"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_stack",
+          "name": "lora_stack",
+          "shape": 7,
+          "type": "FEIHOU_MERGE_LORA_STACK",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "h3_bundle",
+          "name": "h3_bundle",
+          "type": "MINIMAX_H3_BUNDLE",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "widgets_values": [
+        "MiniMax-H3\\minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "自动",
+        "自动",
+        "开",
+        "自动",
+        "",
+        ""
+      ],
+      "widgets_values_named": {
+        "checkpoint": "MiniMax-H3\\minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "text_encoder": "自动",
+        "vae_encode": "自动",
+        "spark": "开",
+        "vram_budget": "自动",
+        "tela_path": "",
+        "tela_status": ""
+      }
+    },
+    {
+      "id": 1,
+      "type": "FeiHouEasyH3Media",
+      "pos": [
+        611.074380165289,
+        76.66666666666661
+      ],
+      "size": [
+        463.4710743801653,
+        811.1184258949987
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-feihou-easy-h3",
+        "ver": "25d5188a0ec0330d4101e7cb6f72afcd50a811ac",
+        "Node name for S&R": "FeiHouEasyH3Media",
+        "feihou_h3_embedded_media": [],
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "label": " ",
+          "name": "image_1",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": " ",
+          "name": "video_1",
+          "type": "IMAGE,VIDEO",
+          "link": null
+        },
+        {
+          "label": " ",
+          "name": "audio_1",
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "h3_media",
+          "name": "h3_media",
+          "type": "FEIHOU_H3_MEDIA",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "title": "① 素材（FeiHou Easy H3 Media）",
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 2,
+      "type": "FeiHouEasyH3TelaStudio",
+      "pos": [
+        1114.545454545454,
+        76.66666666666661
+      ],
+      "size": [
+        1120,
+        811.1184258949987
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-feihou-easy-h3",
+        "ver": "25d5188a0ec0330d4101e7cb6f72afcd50a811ac",
+        "Node name for S&R": "FeiHouEasyH3TelaStudio",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "studio": true,
+            "seed": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "studio",
+          "name": "studio",
+          "type": "STRING",
+          "widget": {
+            "name": "studio"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "h3_bundle",
+          "name": "h3_bundle",
+          "shape": 7,
+          "type": "MINIMAX_H3_BUNDLE",
+          "link": 5
+        },
+        {
+          "localized_name": "h3_media",
+          "name": "h3_media",
+          "shape": 7,
+          "type": "FEIHOU_H3_MEDIA",
+          "link": 1
+        },
+        {
+          "localized_name": "production_shot",
+          "name": "production_shot",
+          "shape": 7,
+          "type": "FEIHOU_H3_PRODUCTION_SHOT",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "links": []
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "links": []
+        }
+      ],
+      "widgets_values": [
+        "{\"mode\":\"replace\",\"prompt\":\"把 <Video 1> 里的人换成 <Picture 1> 里的人，保留原视频的动作、表情、镜头运动和光线，真实画质，皮肤有自然纹理。\",\"neg\":\"\",\"auto_fill\":true,\"fill_lang\":\"zh\",\"preset\":\"turbo8\",\"pika\":true,\"sampler\":\"\",\"steps\":\"\",\"cfg\":\"\",\"shift_v\":\"\",\"shift_a\":\"\",\"follow\":true,\"seconds\":5,\"ratio\":\"auto\",\"side\":736,\"cw\":1280,\"ch\":720,\"audio\":\"\",\"first\":1,\"last\":0,\"ref_size\":\"match\",\"face_blur\":\"关\",\"face\":{\"mode\":\"white\",\"depth\":6,\"mask\":130,\"up\":-10},\"window\":{\"on\":true,\"frames\":141,\"overlap\":39},\"inpaint\":{\"on\":false,\"mask\":\"\",\"invert\":false,\"grow\":0,\"feather\":0,\"denoise\":1,\"facefix\":false},\"cn\":{\"on\":false,\"file\":\"\",\"src\":\"edges\",\"strength\":1,\"start\":0,\"end\":1},\"up\":{\"mode\":\"\",\"file\":\"\",\"scale\":1.5,\"how\":\"split\",\"s1\":\"\",\"s2\":1,\"denoise\":0.55,\"pixel\":\"relayvsr-x2\",\"detail\":\"\",\"interval\":\"\",\"cfix\":\"lab\",\"tile\":0},\"refmods\":[],\"dials\":[],\"engine\":{\"vae_dec\":\"auto\"},\"output\":{\"save\":true,\"prefix\":\"EasyH3_TelaStudio/video\",\"crf\":19,\"compare\":false},\"release_vram\":false}",
+        704770700,
+        "randomize",
+        ""
+      ],
+      "widgets_values_named": {
+        "studio": "{\"mode\":\"replace\",\"prompt\":\"把 <Video 1> 里的人换成 <Picture 1> 里的人，保留原视频的动作、表情、镜头运动和光线，真实画质，皮肤有自然纹理。\",\"neg\":\"\",\"auto_fill\":true,\"fill_lang\":\"zh\",\"preset\":\"turbo8\",\"pika\":true,\"sampler\":\"\",\"steps\":\"\",\"cfg\":\"\",\"shift_v\":\"\",\"shift_a\":\"\",\"follow\":true,\"seconds\":5,\"ratio\":\"auto\",\"side\":736,\"cw\":1280,\"ch\":720,\"audio\":\"\",\"first\":1,\"last\":0,\"ref_size\":\"match\",\"face_blur\":\"关\",\"face\":{\"mode\":\"white\",\"depth\":6,\"mask\":130,\"up\":-10},\"window\":{\"on\":true,\"frames\":141,\"overlap\":39},\"inpaint\":{\"on\":false,\"mask\":\"\",\"invert\":false,\"grow\":0,\"feather\":0,\"denoise\":1,\"facefix\":false},\"cn\":{\"on\":false,\"file\":\"\",\"src\":\"edges\",\"strength\":1,\"start\":0,\"end\":1},\"up\":{\"mode\":\"\",\"file\":\"\",\"scale\":1.5,\"how\":\"split\",\"s1\":\"\",\"s2\":1,\"denoise\":0.55,\"pixel\":\"relayvsr-x2\",\"detail\":\"\",\"interval\":\"\",\"cfix\":\"lab\",\"tile\":0},\"refmods\":[],\"dials\":[],\"engine\":{\"vae_dec\":\"auto\"},\"output\":{\"save\":true,\"prefix\":\"EasyH3_TelaStudio/video\",\"crf\":19,\"compare\":false},\"release_vram\":false}",
+        "seed": 704770700,
+        "control_after_generate": "randomize",
+        "studio_panel": ""
+      }
+    },
+    {
+      "id": 4,
+      "type": "MarkdownNote",
+      "pos": [
+        -500.0,
+        76.66666666666661
+      ],
+      "size": [
+        500,
+        811.1184258949987
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "widgets_values": [
+        "# 🐵 FeiHou Easy H3 · tela Studio\n\n> **人物替换 · 多图参考 · 首尾帧 · 分镜长视频**\n> 一个 Studio 节点切换页签完成，生成完在节点上和原片对比预览，并自动保存。\n\n---\n\n## 🚀 三步开跑\n\n1. **tela 运行时** —— 在「H3 Tela 模型」卡片上点 **下载 tela 运行时**；已装 H3-tela Studio 的，把它的 `bin` 路径填进卡片上的路径框，点别处就保存。\n2. **素材** —— 放进「① 素材」节点（见下表）。\n3. **提示词** —— 在 Studio 中间写一句话，点 **运行**。\n\n---\n\n## 🧠 模型怎么选\n\nStudio 跟着「H3 Tela 模型」和接在它上面的「加载LoRA」走，面板上不用再选：\n\n| 想做什么 | 主模型 | 加载LoRA |\n|---|---|---|\n| 人物替换 / 多图参考 | `ref2va_pruned` | 可不挂 |\n| **Viggle Remake 换人** | `viggle_remake_swap_pruned` | 或普通底模 + Remake LoRA |\n| 首尾帧 | `fl2va_pruned` | 可不挂 |\n| 加速 · pika 6 步 | 同上 | `pika_h3_flex_ref2va` |\n| 加速 · turbo 8 步 | 同上 | ref2v turbo，或不挂 |\n\n- 选了 **viggle_remake**：自动按 Remake 跑（视频 1 当画布，6 步，CFG 1）。\n- 采样预设选 **加速 LoRA**：用「加载LoRA」里挂的加速 LoRA；pika 自动换成它的 6 步。\n\n---\n\n## 🎞️ 素材放哪\n\n| 页签 | 视频 | 图片 |\n|---|---|---|\n| **人物替换** | 视频 1 = 要换人的原片 | 图片 1 = 换上去的人；2 起放脸部特写、别的角度 |\n| **多图参考** | 视频 1 给动作（可选） | 人物图、场景图按顺序放 |\n| **首尾帧** | — | 首帧 / 尾帧，在 Studio 左栏选 |\n\n---\n\n## 🎛️ Studio 面板\n\n- **左栏**：采样预设 · 时长 · 画面 · 原片的脸（白模）· 种子 · 声音\n- **中间**：原片和结果同步播放（并排 / 滑块 / 只看结果）· 历史结果 · 提示词（开着「自动补齐六段式」会自动扩写）\n- **右栏**：采样 · 输出（自动保存、文件名、对比版）· 高级（分窗口、局部重绘、ControlNet、放大、RefMod、Dial）\n\n---\n\n## 📜 分镜长视频\n\n「分镜提示词」节点默认旁路。要按分镜 md 跑整片：\n\n1. 取消旁路，把 md 拖进去；\n2. 点 **运行**：一次跑一块，自动排下一块，最后拼成整片 `_film.mp4`。\n\n`@passthrough` 原片直出、`@transition crossfade` 叠化、`@mode swap`（需 Remake 模型）都照 md 生效。\n\n---\n\n📁 成片保存在 `output/EasyH3_TelaStudio`；`images / audio / fps` 输出还能接超分、补帧。\n"
+      ],
+      "widgets_values_named": {
+        "text": "# 🐵 FeiHou Easy H3 · tela Studio\n\n> **人物替换 · 多图参考 · 首尾帧 · 分镜长视频**\n> 一个 Studio 节点切换页签完成，生成完在节点上和原片对比预览，并自动保存。\n\n---\n\n## 🚀 三步开跑\n\n1. **tela 运行时** —— 在「H3 Tela 模型」卡片上点 **下载 tela 运行时**；已装 H3-tela Studio 的，把它的 `bin` 路径填进卡片上的路径框，点别处就保存。\n2. **素材** —— 放进「① 素材」节点（见下表）。\n3. **提示词** —— 在 Studio 中间写一句话，点 **运行**。\n\n---\n\n## 🧠 模型怎么选\n\nStudio 跟着「H3 Tela 模型」和接在它上面的「加载LoRA」走，面板上不用再选：\n\n| 想做什么 | 主模型 | 加载LoRA |\n|---|---|---|\n| 人物替换 / 多图参考 | `ref2va_pruned` | 可不挂 |\n| **Viggle Remake 换人** | `viggle_remake_swap_pruned` | 或普通底模 + Remake LoRA |\n| 首尾帧 | `fl2va_pruned` | 可不挂 |\n| 加速 · pika 6 步 | 同上 | `pika_h3_flex_ref2va` |\n| 加速 · turbo 8 步 | 同上 | ref2v turbo，或不挂 |\n\n- 选了 **viggle_remake**：自动按 Remake 跑（视频 1 当画布，6 步，CFG 1）。\n- 采样预设选 **加速 LoRA**：用「加载LoRA」里挂的加速 LoRA；pika 自动换成它的 6 步。\n\n---\n\n## 🎞️ 素材放哪\n\n| 页签 | 视频 | 图片 |\n|---|---|---|\n| **人物替换** | 视频 1 = 要换人的原片 | 图片 1 = 换上去的人；2 起放脸部特写、别的角度 |\n| **多图参考** | 视频 1 给动作（可选） | 人物图、场景图按顺序放 |\n| **首尾帧** | — | 首帧 / 尾帧，在 Studio 左栏选 |\n\n---\n\n## 🎛️ Studio 面板\n\n- **左栏**：采样预设 · 时长 · 画面 · 原片的脸（白模）· 种子 · 声音\n- **中间**：原片和结果同步播放（并排 / 滑块 / 只看结果）· 历史结果 · 提示词（开着「自动补齐六段式」会自动扩写）\n- **右栏**：采样 · 输出（自动保存、文件名、对比版）· 高级（分窗口、局部重绘、ControlNet、放大、RefMod、Dial）\n\n---\n\n## 📜 分镜长视频\n\n「分镜提示词」节点默认旁路。要按分镜 md 跑整片：\n\n1. 取消旁路，把 md 拖进去；\n2. 点 **运行**：一次跑一块，自动排下一块，最后拼成整片 `_film.mp4`。\n\n`@passthrough` 原片直出、`@transition crossfade` 叠化、`@mode swap`（需 Remake 模型）都照 md 生效。\n\n---\n\n📁 成片保存在 `output/EasyH3_TelaStudio`；`images / audio / fps` 输出还能接超分、补帧。\n"
+      },
+      "title": "📖 说明 · 先看这里"
+    },
+    {
+      "id": 6,
+      "type": "FeiHouEasyH3LoraStack",
+      "pos": [
+        58.732782369145525,
+        426.2553142440903
+      ],
+      "size": [
+        503.4159779614324,
+        127.44736469615498
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-feihou-easy-h3",
+        "ver": "25d5188a0ec0330d4101e7cb6f72afcd50a811ac",
+        "Node name for S&R": "FeiHouEasyH3LoraStack",
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "feihou_mode": 0
+      },
+      "inputs": [
+        {
+          "label": "可选 LoRA 堆栈",
+          "localized_name": "可选 LoRA 堆栈",
+          "name": "optional_lora_stack",
+          "shape": 7,
+          "type": "FEIHOU_MERGE_LORA_STACK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "LoRA 堆栈",
+          "localized_name": "LoRA 堆栈",
+          "name": "lora_stack",
+          "type": "FEIHOU_MERGE_LORA_STACK",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "widgets_values": [
+        {},
+        {
+          "type": "FeiHouEasyH3LoraHeaderWidget"
+        },
+        {
+          "on": true,
+          "lora": "H3\\pika_h3_flex_ref2va_v1_bf16.safetensors",
+          "strength": 1,
+          "bypass": false
+        },
+        {},
+        ""
+      ],
+      "widgets_values_named": {
+        "divider": {},
+        "FeiHouEasyH3LoraHeaderWidget": {
+          "type": "FeiHouEasyH3LoraHeaderWidget"
+        },
+        "lora_1": {
+          "on": true,
+          "lora": "H3\\pika_h3_flex_ref2va_v1_bf16.safetensors",
+          "strength": 1,
+          "bypass": false
+        },
+        "divider#2": {},
+        "+ 添加 LoRA": ""
+      }
+    },
+    {
+      "id": 7,
+      "type": "FeiHouEasyH3ShotPrompts",
+      "pos": [
+        58.732782369145525,
+        628.5922914401358
+      ],
+      "size": [
+        503.4159779614324,
+        259.19280112152956
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 4,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "cnr_id": "comfyui-feihou-easy-h3",
+        "ver": "25d5188a0ec0330d4101e7cb6f72afcd50a811ac",
+        "Node name for S&R": "FeiHouEasyH3ShotPrompts"
+      },
+      "inputs": [
+        {
+          "localized_name": "prompt_text",
+          "name": "prompt_text",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_text"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "md_path",
+          "name": "md_path",
+          "type": "STRING",
+          "widget": {
+            "name": "md_path"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "start",
+          "name": "start",
+          "type": "COMBO",
+          "widget": {
+            "name": "start"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_numbers",
+          "name": "shot_numbers",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_numbers"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "production_shot",
+          "name": "production_shot",
+          "type": "FEIHOU_H3_PRODUCTION_SHOT",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "widgets_values": [
+        "",
+        "",
+        "顺序生成",
+        "1",
+        null
+      ],
+      "widgets_values_named": {
+        "prompt_text": "",
+        "md_path": "",
+        "start": "顺序生成",
+        "shot_numbers": "1",
+        "选择 md 文件": null
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      3,
+      "FEIHOU_H3_MEDIA"
+    ],
+    [
+      5,
+      5,
+      0,
+      2,
+      2,
+      "MINIMAX_H3_BUNDLE"
+    ],
+    [
+      6,
+      6,
+      0,
+      5,
+      6,
+      "FEIHOU_MERGE_LORA_STACK"
+    ],
+    [
+      7,
+      7,
+      0,
+      2,
+      4,
+      "FEIHOU_H3_PRODUCTION_SHOT"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "🐵 FeiHou Easy H3 · tela Studio 工作台　｜　人物替换 · 多图参考 · 首尾帧 · 分镜长视频",
+      "bounding": [
+        -520,
+        -20,
+        2788.181818181817,
+        933.9393939393947
+      ],
+      "color": "#4a3f6b",
+      "flags": {},
+      "font_size": 26
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.878460000000001,
+      "offset": [
+        667.1741263583722,
+        263.6334217397458
+      ]
+    },
+    "ue_links": []
+  },
+  "version": 0.4
+}

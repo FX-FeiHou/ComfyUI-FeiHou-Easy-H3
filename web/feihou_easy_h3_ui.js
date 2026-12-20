@@ -1102,6 +1102,14 @@ function setEmbeddedVideoOpts(node, ordinal, opts) {
     return records[index];
 }
 
+// Easy H3 Tela Studio's 镜头 chips: set Media video card N to a time window (seconds; end 0 = to the end).
+globalThis.__feihouSetVideoWindow = (node, ordinal, start, end) => {
+    const record = ensureEmbeddedMedia(node).find((item) => item.media_type === "video" && item.ordinal === ordinal);
+    if (!record) return null;
+    const opts = applyVideoChange(record.video_opts || DEFAULT_VIDEO_OPTS, { start, end }, videoProbe(record));
+    return setEmbeddedVideoOpts(node, ordinal, opts);
+};
+
 // An open 媒体设置 popup of this card follows edits made on the card.
 function syncOpenVideoSettings(record, opts) {
     const open = globalThis.__feihouVideoSettings;

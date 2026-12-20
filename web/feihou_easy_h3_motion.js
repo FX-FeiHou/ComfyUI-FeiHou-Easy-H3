@@ -1086,10 +1086,12 @@ app.registerExtension({
       const ownedBy = (type) => owner?.type === type;
       if (output.feihou_shot?.[0] && ownedBy(SHOT_NODE)) showShot(output.feihou_shot[0]);
       const info = output.feihou_motion?.[0];
-      if (ownedBy("FeiHouEasyH3MotionCollect")) setShotProgress(info);
+      // 动作迁移·Tela collects its blocks itself: it reports progress like 动作迁移收束.
+      const collector = ownedBy("FeiHouEasyH3MotionCollect") || ownedBy("FeiHouEasyH3TelaMotion");
+      if (collector) setShotProgress(info);
       if (info?.segment_video && ownedBy("FeiHouEasyH3MotionCollect")) showSegmentVideo(owner, info.segment_video);
       if (!info?.next) return;
-      const mine = ownedBy("FeiHouEasyH3MotionCollect");
+      const mine = collector;
       const shot = mine ? activeShotNode() : null;
       if (info.queued) {
         // The server already queued this film's next run, at the front of the queue.

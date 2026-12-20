@@ -17,6 +17,7 @@ import json
 import logging
 import math
 import os
+import threading
 from collections.abc import Mapping
 from typing import Any
 
@@ -160,6 +161,10 @@ def _frame_array(frame, size: tuple[int, int] | None) -> np.ndarray:
         return frame.reformat(width=size[0], height=size[1], format="rgb24").to_ndarray()
 
 
+# ``PROGRESS.hook(done, total)``: set by a caller that shows decoding on a panel (total 0 = unknown).
+PROGRESS = threading.local()
+
+
 def _sample_frames(path: str, rate: float | None, skip: int, cap: int, size_of) -> tuple[list[np.ndarray], float]:
     """Frames ``skip .. skip + cap`` of the video resampled to ``rate`` (None = native).
 
@@ -185,6 +190,13 @@ def _sample_frames(path: str, rate: float | None, skip: int, cap: int, size_of) 
         previous = previous_array = None
         previous_time = 0.0
         epsilon = 0.25 / max(rate, native)
+        hook = getattr(PROGRESS, "hook", None)
+        if cap > 0:
+            total = cap
+        else:
+            seconds = float(stream.duration * stream.time_base) if stream.duration else float(container.duration or 0) / 1e6
+            total = max(0, int(seconds * rate) - skip)
+        shown = 0
 
         def emit_until(limit_time):
             nonlocal index, previous_array
@@ -203,6 +215,9 @@ def _sample_frames(path: str, rate: float | None, skip: int, cap: int, size_of) 
             if end is not None and index >= end:
                 break
             previous, previous_array, previous_time = frame, None, time
+            if hook is not None and len(out) - shown >= 24:
+                shown = len(out)
+                hook(shown, total)
         if previous is not None and (end is None or index < end):
             emit_until(previous_time + 1.0 / native)
         return out, rate

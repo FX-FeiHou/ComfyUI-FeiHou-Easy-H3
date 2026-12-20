@@ -30,6 +30,8 @@ from .face_refine import FeiHouEasyH3FaceRefine
 from .split_nodes import FeiHouEasyH3Media, FeiHouEasyH3MediaBridge, FeiHouEasyH3Setup, FeiHouEasyH3SetupLite
 from .dual_sample import FeiHouEasyH3SampleEnhancer1st, FeiHouEasyH3SampleEnhancer2nd
 from .motion_transfer import FeiHouEasyH3MotionCollect, FeiHouEasyH3MotionPreprocess, FeiHouEasyH3MotionSegment
+from .tela_nodes import FeiHouEasyH3TelaModels, FeiHouEasyH3TelaMotion, register_routes as _register_tela_routes
+from .tela_studio import FeiHouEasyH3TelaStudio, register_routes as _register_studio_routes
 
 NODE_CLASS_MAPPINGS = {
     "FeiHouEasyH3FaceRefine": FeiHouEasyH3FaceRefine,
@@ -54,6 +56,9 @@ NODE_CLASS_MAPPINGS = {
     "FeiHouEasyH3MotionPreprocess": FeiHouEasyH3MotionPreprocess,
     "FeiHouEasyH3MotionSegment": FeiHouEasyH3MotionSegment,
     "FeiHouEasyH3MotionCollect": FeiHouEasyH3MotionCollect,
+    "FeiHouEasyH3TelaModels": FeiHouEasyH3TelaModels,
+    "FeiHouEasyH3TelaMotion": FeiHouEasyH3TelaMotion,
+    "FeiHouEasyH3TelaStudio": FeiHouEasyH3TelaStudio,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -79,9 +84,16 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "FeiHouEasyH3MotionPreprocess": "H3动作迁移预处理",
     "FeiHouEasyH3MotionSegment": "FeiHou Easy H3 Motion Segment（动作迁移分段）",
     "FeiHouEasyH3MotionCollect": "FeiHou Easy H3 Motion Collect（动作迁移收束）",
+    "FeiHouEasyH3TelaModels": "H3 Tela 模型",
+    "FeiHouEasyH3TelaMotion": "H3 动作迁移·Tela",
+    "FeiHouEasyH3TelaStudio": "Easy H3 Tela Studio",
 }
 
 WEB_DIRECTORY = "./web"
+
+# Routes of the Tela nodes: runtime status and the 下载 tela 运行时 button.
+_register_tela_routes()
+_register_studio_routes()
 
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
 

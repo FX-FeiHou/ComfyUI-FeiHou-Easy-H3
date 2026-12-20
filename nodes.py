@@ -2616,7 +2616,8 @@ class MiniMaxH3Context:
     # Setup fed by 分镜提示词: conditioning and latent are placeholders that only
     # 动作迁移分段 replaces with each segment's window.
     motion_placeholder: bool = False
-    # H3 动作迁移预处理 (dict or None): remake, face_blur (None / 1-5 / "auto"), face_detector.
+    # H3 动作迁移预处理 (dict or None): remake, face_blur (None / 1-6 / "auto"), face_detector,
+    # face_mask (scale, up), face_mode (None / "white_model[:1-6]"), face_device.
     motion_preprocess: Any = None
     # Setup Lite 的反向提示词：一采 / Dual Sample 1st 的 negative_prompt 为空时用它（仅 cfg > 1 生效）。
     negative_prompt: str = ""
@@ -2657,6 +2658,9 @@ class H3SegmentBuilder:
     signature: str = ""
     # @first: IMAGE of the block's first frame, a keyframe at frame 0 when no tail anchors it.
     first_frame: Any = None
+    # The block's resolved prompt and media for engines that take raw media instead of
+    # conditioning (the Tela nodes): {"prompt", "items", "picture_labels", "tela"}.
+    raw: Any = None
 
 
 @dataclass(frozen=True)
@@ -3619,13 +3623,13 @@ def _window_text(prompt, start, count):
 
 def _remake_conditioning(bundle, prompt, width, height, length, items: list[_MediaInput], *,
                          refmod_data=None, picture_labels: Mapping[int, int] | None = None, face_blur=None,
-                         face_detector: str = remake_mode.FACE_DETECTOR, face_people=None):
+                         face_detector: str = remake_mode.FACE_DETECTOR, face_people=None, face_render=None):
     """Remake 替换: reference video 1 is the source to edit, the pictures the new look.
 
     The conditioning the Viggle Remake swap LoRA was trained on (see remake.py):
     text-only labels, the source on the output canvas without its audio, the
     soundtrack (silence without one) held clean as the target audio.
-    ``face_blur`` (None = off, a level 1-5 or "auto") blurs the source face
+    ``face_blur`` (None = off, a level 1-6 or "auto") blurs the source face
     before it is encoded, so the look comes from the pictures (H3 动作迁移预处理).
     """
     if refmod_data:
@@ -3647,7 +3651,8 @@ def _remake_conditioning(bundle, prompt, width, height, length, items: list[_Med
         frames = torch.cat([frames, frames[-1:].repeat(frame_count - frames.shape[0], 1, 1, 1)])
     frames = remake_mode.cover(frames, width, height)
     if face_blur:
-        frames = remake_mode.blur_faces(frames, face_blur, face_detector, people_key=face_people)
+        frames = remake_mode.blur_faces(frames, face_blur, face_detector, people_key=face_people,
+                                        **remake_mode.render_options(face_render))
     if soundtrack is not None:
         soundtrack = _window_audio(soundtrack, _frame_offset(source.value), frame_count)
 
@@ -3687,7 +3692,7 @@ def _remake_conditioning(bundle, prompt, width, height, length, items: list[_Med
     return conditioning, latent, resolved_prompt
 
 
-def _reference_conditioning(bundle, prompt, width, height, length, ref_image_size, items: list[_MediaInput], *, text_only: bool = False, refmod_data=None, picture_labels: Mapping[int, int] | None = None, remake: bool = False, face_blur=None, face_detector: str = remake_mode.FACE_DETECTOR, face_people=None):
+def _reference_conditioning(bundle, prompt, width, height, length, ref_image_size, items: list[_MediaInput], *, text_only: bool = False, refmod_data=None, picture_labels: Mapping[int, int] | None = None, remake: bool = False, face_blur=None, face_detector: str = remake_mode.FACE_DETECTOR, face_people=None, face_render=None):
     """Build reference conditioning; ``picture_labels`` keeps a picture's own number.
 
     A motion-transfer shot may only use some of the connected pictures, but the
@@ -3698,7 +3703,7 @@ def _reference_conditioning(bundle, prompt, width, height, length, ref_image_siz
     if remake:
         return _remake_conditioning(bundle, prompt, width, height, length, items,
                                     refmod_data=refmod_data, picture_labels=picture_labels, face_blur=face_blur,
-                                    face_detector=face_detector, face_people=face_people)
+                                    face_detector=face_detector, face_people=face_people, face_render=face_render)
     prompt = timed_prompt.strip_time_tags(prompt)
     latent, frame_count = h3._empty_av_latent(width, height, length)
     ref_items = list(refmod_data[0]) if refmod_data else []
@@ -3768,7 +3773,7 @@ def _reference_conditioning(bundle, prompt, width, height, length, ref_image_siz
             # reference video 1, so <Video 1> carries motion and framing while the
             # face and its expressions come from the pictures and the prompt.
             frames = remake_mode.blur_faces(media_options.as_float_frames(frames), face_blur, face_detector,
-                                            people_key=face_people)
+                                            people_key=face_people, **remake_mode.render_options(face_render))
         if soundtrack is not None:
             # The soundtrack covers the same frames, not the whole file: a 20 s
             # video in a 6 s generation sends 6 s of audio.  A shot-block window
@@ -4424,6 +4429,10 @@ class FeiHouEasyH3:
                 conditioning, (latent, _frames), prompt_preview = [], h3._empty_av_latent(width, height, 5), str(prompt or "")
                 logging.info("Easy H3: 动作迁移分镜，整段参考视频不在 Setup 编码，交给动作迁移分段按窗口编码")
             else:
+                if getattr(h3_bundle, "tela", None) is not None:
+                    # A Tela models bundle has no VAE / text encoder: only 动作迁移·Tela can use it.
+                    raise ValueError("Easy H3: Setup 接的是「H3 Tela 模型」，要配「H3 动作迁移·Tela」节点和「分镜提示词」一起用；"
+                                     "普通采样（一采 / 二采）请把 h3_bundle 换回 Loader。")
                 conditioning, latent, prompt_preview = _reference_conditioning(h3_bundle, prompt, width, height, length, ref_image_size, items, text_only=reference_text_only, refmod_data=refmod_data, picture_labels=picture_labels)
             highres_rebuilder = H3HighresRebuilder(
                 build=lambda w, h, trigger_prefix="", _p=prompt, _l=length, _r=ref_image_size, _i=tuple(items), _t=reference_text_only, _m=refmod_data, _g=picture_labels:
@@ -4432,10 +4441,11 @@ class FeiHouEasyH3:
             )
             source_frames, source_audio = _segment_source(source_items)
             segment_builder = H3SegmentBuilder(
-                build=lambda start, count, w, h, trigger_prefix="", video_sizes=None, end=None, soundtrack=True, remake=False, face_blur=None, face_detector=remake_mode.FACE_DETECTOR, face_people=None, _p=prompt, _r=ref_image_size, _i=tuple(items), _t=reference_text_only, _m=refmod_data, _g=picture_labels:
+                build=lambda start, count, w, h, trigger_prefix="", video_sizes=None, end=None, soundtrack=True, remake=False, face_blur=None, face_detector=remake_mode.FACE_DETECTOR, face_people=None, face_render=None, _p=prompt, _r=ref_image_size, _i=tuple(items), _t=reference_text_only, _m=refmod_data, _g=picture_labels:
                     _segment_window_conditioning(h3_bundle, f"{trigger_prefix}\n{_window_text(_p, start, count)}" if trigger_prefix else _window_text(_p, start, count), w, h, count, _r,
                                                  _window_reference_items(list(_i), start, count, video_sizes, w, h, _r, end, soundtrack), text_only=_t, refmod_data=_m, picture_labels=_g, remake=remake,
-                                                 face_blur=face_blur, face_detector=face_detector, face_people=face_people),
+                                                 face_blur=face_blur, face_detector=face_detector, face_people=face_people,
+                                                 face_render=face_render),
                 source_frames=source_frames,
                 source_audio=source_audio,
                 source_window=_segment_source_window(source_items),
@@ -4443,6 +4453,8 @@ class FeiHouEasyH3:
                     [str(prompt or ""), str(ref_image_size), bool(reference_text_only), _media_digest(kwargs),
                      reference_map, [item.input_index for item in items], hold], ensure_ascii=False).encode("utf-8")).hexdigest(),
                 first_frame=shot_first_frame,
+                raw={"prompt": prompt, "items": tuple(items), "picture_labels": picture_labels,
+                     "tela": getattr(h3_bundle, "tela", None)},
             )
         else:
             first_frame, last_frame = cls._keyframes(items, keyframe_role)

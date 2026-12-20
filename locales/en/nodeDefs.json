@@ -431,13 +431,31 @@
         "name": "mode"
       },
       "face_blur_on": {
-        "name": "face blur"
+        "name": "Source face white model"
       },
       "face_blur": {
-        "name": "blur level"
+        "name": "White model base level"
       },
       "face_detector": {
         "name": "face detector"
+      },
+      "face_recognizer": {
+        "name": "face recognizer"
+      },
+      "face_mask": {
+        "name": "mask size"
+      },
+      "face_mask_up": {
+        "name": "mask offset"
+      },
+      "face_mode": {
+        "name": "Face render (white model only)"
+      },
+      "face_depth": {
+        "name": "white-model strength"
+      },
+      "face_device": {
+        "name": "inference device"
       },
       "shot_prompts": {
         "name": "shot prompts"
