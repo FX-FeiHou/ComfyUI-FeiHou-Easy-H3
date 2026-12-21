@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.2
+
+- Easy H3 Tela / Tela Studio: the H3 video VAE (minimax_h3_video_vae_int8_convrot / _fp16) in a subfolder of models/vae (e.g. vae/minimax-h3/, as on cloud images) or another models folder is passed to tela by path (--video-vae / --video-vae-decode). Before, tela only looked at the first level, and the render failed at the end with "video VAE decoder not found".
+- Easy H3 Tela / Tela Studio: with only the fp16 video VAE on the machine (no minimax_h3_video_vae_int8_convrot), 自动 decodes with the fp16 file (--quant vae-video-dec=fp16) instead of failing with "video VAE decoder not found".
+
 ## v2.1
 
 - Easy H3 Tela / Tela Studio: 文本编码器 自动 finds the H3 qwen3vl encoder in a subfolder of models/text_encoders (e.g. text_encoders/minimax-h3/, as on cloud images) or in an extra models folder and passes it to tela by path; before, tela only looked at the first level and failed with "text encoder not found". The int8_convrot file is preferred. The Tela 模型 help no longer mentions the removed download button.

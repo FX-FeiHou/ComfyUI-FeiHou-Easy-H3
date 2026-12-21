@@ -74,6 +74,43 @@ def text_encoder_args(value) -> list[str]:
     return ["--text-encoder", tela_client.tela_path(str(best))]
 
 
+VAE_FP16 = "minimax_h3_video_vae_fp16.safetensors"
+VAE_INT8 = "minimax_h3_video_vae_int8_convrot.safetensors"
+
+
+def _subfolder_file(category: str, filename: str) -> str | None:
+    """The full path of ``filename`` when ComfyUI has it in a subfolder (or another models folder) but not on the
+    first level of models/<category>, where tela looks for it by name; else None."""
+    if (Path(folder_paths.models_dir) / category / filename).is_file():
+        return None
+    for name in _files(category):
+        if name.replace("\\", "/").rsplit("/", 1)[-1] == filename:
+            path = folder_paths.get_full_path(category, name)
+            if path and Path(path).is_file():
+                return path
+    return None
+
+
+def vae_path_args(decode: str = "") -> list[str]:
+    """``--video-vae`` / ``--video-vae-decode`` for H3 video VAEs that sit in a subfolder of models/vae (tela only
+    looks at the first level). Goes before any ``--quant vae-video-dec`` so that one keeps its precision."""
+    args = []
+    encoder = _subfolder_file("vae", VAE_FP16)
+    if encoder:
+        args += ["--video-vae", tela_client.tela_path(encoder)]
+    fp16_only = decode in ("", AUTO, "auto") and not _has_vae(VAE_INT8) and _has_vae(VAE_FP16)
+    decoder = _subfolder_file("vae", VAE_FP16 if decode == "fp16" or fp16_only else VAE_INT8)
+    if decoder:
+        args += ["--video-vae-decode", tela_client.tela_path(decoder)]
+    if fp16_only:  # tela decodes with the int8 file by default; only the fp16 one is here
+        args += ["--quant", "vae-video-dec=fp16"]
+    return args
+
+
+def _has_vae(filename: str) -> bool:
+    return (Path(folder_paths.models_dir) / "vae" / filename).is_file() or _subfolder_file("vae", filename) is not None
+
+
 def _full(category: str, name: str) -> str:
     path = folder_paths.get_full_path(category, name)
     if not path:
@@ -183,6 +220,7 @@ def _server_args(config: dict) -> tuple[list[str], dict, tuple]:
     for name, strength in config["loras"]:
         args += ["--lora", f"{tela_client.tela_path(_full('loras', name))}:{strength:g}"]
     args += text_encoder_args(config["text_encoder"])
+    args += vae_path_args()
     encode = config.get("vae_encode", AUTO)
     if encode == AUTO:
         vaes = {name.replace("\\", "/").rsplit("/", 1)[-1] for name in _files("vae")}
