@@ -214,8 +214,21 @@ MODES = {
             ["多段台词", "［人物］对镜头说：<d>[Chinese] ［第一句］</d> || 停顿后接着说：<d>[Chinese] ［第二句］</d>"],
         ],
     },
+    "t2v": {
+        "name": "文生视频", "icon": "text", "family": "fl2va", "ckpt": r"fl2va_pruned_int8", "rec": r"fl2va|ref2va",
+        "presets": _FL_PRESETS, "audio": [["generate", "生成声音"], ["none", "无声"]], "need_video": False, "dialogue": True,
+        "hint": "只靠提示词生成，不用 Media 素材。",
+        "ph": "描述画面里发生什么：主体、动作、场景、光线、运镜和声音。例：清晨的海边，一个穿白衬衫的人沿着沙滩慢慢走，镜头侧面跟随，海浪声。要说话，点「台词」把要说的话包起来。",
+        "templates": [
+            ["人物场景", "［人物描述］在［场景］里［动作］，镜头［运镜］，［时间与光线］，真实画质，环境声自然。"],
+            ["对镜口播", "［人物描述］坐在［场景］里，面对镜头自然地说：<d>[Chinese] ［台词］</d>，表情随语气变化，室内环境声。"],
+            ["空镜", "［场景描述］，［时间与光线］，镜头［运镜］，［环境声］。"],
+            ["多段台词", "［人物］对镜头说：<d>[Chinese] ［第一句］</d> || 停顿后接着说：<d>[Chinese] ［第二句］</d>"],
+        ],
+    },
 }
 MODE_IDS = tuple(MODES)
+FRAME_MODES = ("fl", "t2v")      # fl2va-style runs: no reference pictures / videos, frames only (文生视频: none)
 
 DEFAULT_FORM = {
     "mode": "replace", "prompt": "", "neg": "", "auto_fill": True, "fill_lang": "zh",
@@ -264,11 +277,13 @@ def parse_form(text) -> dict:
     form = _merge(DEFAULT_FORM, data if isinstance(data, dict) else {})
     if form["mode"] not in MODES:
         form["mode"] = DEFAULT_FORM["mode"]
+    if form["mode"] == "t2v":
+        form["first"] = form["last"] = 0
     return form
 
 
 def preset_of(form: dict) -> dict:
-    if form.get("preset") == "remake" and form["mode"] != "fl":
+    if form.get("preset") == "remake" and form["mode"] not in FRAME_MODES:
         return _REMAKE
     presets = MODES[form["mode"]]["presets"]
     # nothing picked: 加速 LoRA (turbo 8), as before Remake and Pika were added in front of it
@@ -1008,7 +1023,7 @@ def build_request(form: dict, assets: Assets, frames: int, seed: int, aspect: fl
     request: dict = {}
     maps = {"Picture": {}, "Video": {}, "Audio": {}}
     video_count = 0
-    if mode == "fl":
+    if mode in FRAME_MODES:
         first, last = int(form.get("first") or 0), int(form.get("last") or 0)
         for key, number in (("first_frame", first), ("last_frame", last)):
             if number:
@@ -1275,16 +1290,16 @@ def apply_model(form: dict, config: dict, shot: dict | None = None) -> dict:
     if swap and not remake:
         raise StudioError(f"分镜 {shot['index']} 写了 @mode swap（Viggle Remake 换人）：在「Tela 模型」节点选 viggle_remake_swap_pruned "
                           "主模型，或在它的 lora_stack 挂 viggle_remake 的 LoRA。")
-    if remake and form["mode"] != "fl":
+    if remake and form["mode"] not in FRAME_MODES:
         if form.get("preset") != "remake":
             LOGGER.info("Easy H3 Tela Studio：「Tela 模型」选了 viggle_remake，按 Viggle Remake 跑（6 步，CFG 1）")
         form["preset"] = "remake"
-    elif form.get("preset") == "remake" and form["mode"] != "fl":
+    elif form.get("preset") == "remake" and form["mode"] not in FRAME_MODES:
         raise StudioError("采样预设选了「Remake 6 步」：要在「Tela 模型」节点选 viggle_remake 主模型"
                           "（或在 lora_stack 挂 viggle_remake 的 LoRA），不然换一个采样预设。")
     elif form.get("preset") == "remake":
         form["preset"] = ""
-    if form["mode"] != "fl" and form.get("preset", "turbo8") in ("turbo8", "") and accels == ["pika"]:
+    if form["mode"] not in FRAME_MODES and form.get("preset", "turbo8") in ("turbo8", "") and accels == ["pika"]:
         # turbo on top of the pika LoRA the model node already has would stack two accel LoRAs
         LOGGER.info("Easy H3 Tela Studio：「Tela 模型」lora_stack 挂的是 pika flex，按「Pika Flex 6 步」跑")
         form["preset"] = "pika6"
@@ -1630,7 +1645,7 @@ def preview_fill(form: dict, cards: dict, remake: bool = False) -> dict:
     mode = form["mode"]
     prompt = str(form.get("prompt") or "").strip()
     if mode not in ("multi", "replace"):
-        return {"prompt": prompt, "filled": False, "note": "首尾帧不补齐，提示词原样发送。"}
+        return {"prompt": prompt, "filled": False, "note": f"{MODES[mode]['name']}不补齐，提示词原样发送。"}
     used: set[tuple[str, int]] = set()
     if form["inpaint"].get("on"):
         kind, _, number = str(form["inpaint"].get("mask") or "").partition(":")
@@ -1857,7 +1872,7 @@ def shot_form(form: dict, shot: dict) -> dict:
     if str(motion.get("aspect") or "") in [r[0] for r in RATIOS]:
         form["ratio"] = motion["aspect"]
     sound = str(motion.get("sound") or "")
-    if sound in ("source", "generated") and form["mode"] != "fl":
+    if sound in ("source", "generated") and form["mode"] not in FRAME_MODES:
         form["audio"] = "forced" if sound == "source" else "generate"
     if str(motion.get("mode") or "") == "swap" and form["mode"] != "replace":
         LOGGER.info("Easy H3 Tela Studio：分镜 %d 写了 @mode swap，按人物替换跑", shot["index"])
@@ -2212,7 +2227,7 @@ class FeiHouEasyH3TelaStudio:
         else:
             if shot:
                 seconds = _num((shot["raw"].get("params") or {}).get("seconds"), 0.5, MAX_FRAMES / FPS, form.get("seconds") or 5)
-            elif mode != "fl" and form.get("follow") and video1:
+            elif mode not in FRAME_MODES and form.get("follow") and video1:
                 seconds = video_seconds(kwargs, video1) or float(form.get("seconds") or 5)
                 seconds = min(seconds, MAX_FRAMES / FPS)
             else:
@@ -2247,7 +2262,7 @@ class FeiHouEasyH3TelaStudio:
             built = build_request(form, assets, frames, seed, aspect)
             spec = built["spec"]
             first = None
-            if mode != "fl" and preset["id"] != "remake" and not lead:
+            if mode not in FRAME_MODES and preset["id"] != "remake" and not lead:
                 if shot and shot["continue"] and mode == "replace":
                     # 人物替换 follows video 1 block by block: the blocks already line up.  Feeding each block the
                     # last generated frame of the one before compounds (colour, contrast, smeared skin get worse
@@ -2307,8 +2322,8 @@ class FeiHouEasyH3TelaStudio:
                 frames_u8 = frames_u8[:keep]
                 audio = _audio_part(audio, 0, keep)
             images = frames_u8.float().div_(255)
-            source = assets.videos[1]["raw"][lead:] if mode != "fl" and 1 in assets.videos else None
-            white = assets.videos[1].get("white") if mode != "fl" and 1 in assets.videos else None
+            source = assets.videos[1]["raw"][lead:] if mode not in FRAME_MODES and 1 in assets.videos else None
+            white = assets.videos[1].get("white") if mode not in FRAME_MODES and 1 in assets.videos else None
             if shot:
                 images, audio = crossfade_in(shot, images, audio, lead)
                 images, audio = hold_back(shot, images, audio)
@@ -2323,7 +2338,7 @@ class FeiHouEasyH3TelaStudio:
             shutil.rmtree(work, ignore_errors=True)
         record.update(seed=int(seed), mode=mode, frames=int(images.shape[0]), seconds=round(images.shape[0] / float(fps or FPS), 2),
                       elapsed=round(elapsed), size=f"{int(images.shape[2])}×{int(images.shape[1])}", preset=preset["name"],
-                      first=int(form.get("first") or 0) if mode == "fl" else 0, last=int(form.get("last") or 0) if mode == "fl" else 0,
+                      first=int(form.get("first") or 0) if mode in FRAME_MODES else 0, last=int(form.get("last") or 0) if mode in FRAME_MODES else 0,
                       time=time.strftime("%H:%M"))
         if md_ui:
             record["md"] = md_ui
@@ -2359,7 +2374,7 @@ class FeiHouEasyH3TelaStudio:
         assets = Assets()
         aspect = None
         blur = mask = render = None
-        if form["mode"] != "fl" and not form["inpaint"].get("on"):
+        if form["mode"] not in FRAME_MODES and not form["inpaint"].get("on"):
             blur, mask, render = face_render(form, motion)
         for item in items:
             kind, number = card_of(int(item.input_index))

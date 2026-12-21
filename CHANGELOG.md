@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.3
+
+- Tela Studio: a 文生视频 tab next to 首尾帧. It runs from the prompt alone (no first / last frame, no Media needed); 比例 自动 = 16:9 at the chosen short edge. Either the fl2va or the ref2va model works.
+- Tela Studio: the two column borders and the line between the preview and the prompt can be dragged. Dragging the lower line up makes the prompt box taller; a double-click puts a border back. The sizes are kept in the browser for every Studio panel.
+
 ## v2.2
 
 - Easy H3 Tela / Tela Studio: the H3 video VAE (minimax_h3_video_vae_int8_convrot / _fp16) in a subfolder of models/vae (e.g. vae/minimax-h3/, as on cloud images) or another models folder is passed to tela by path (--video-vae / --video-vae-decode). Before, tela only looked at the first level, and the render failed at the end with "video VAE decoder not found".

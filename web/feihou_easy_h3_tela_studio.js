@@ -47,6 +47,7 @@ const ICON = {
   multi: SVG('<circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M3.5 19c.6-3.3 2.9-5 5.5-5s4.9 1.7 5.5 5M14 14.6c.8-.4 1.6-.6 2.5-.6 2.2 0 4 1.4 4.5 4.2"/>'),
   replace: SVG('<circle cx="8" cy="8" r="3"/><path d="M3 18.5c.5-3 2.6-4.5 5-4.5s4.5 1.5 5 4.5"/><path d="M15 6h5l-2-2M20 6l-2 2M20 17h-5l2 2M15 17l2-2"/>'),
   fl: SVG('<rect x="2.5" y="6" width="7" height="12" rx="1.6"/><rect x="14.5" y="6" width="7" height="12" rx="1.6"/><path d="M10.5 12h3M12.4 10.6 13.8 12l-1.4 1.4"/>'),
+  t2v: SVG('<path d="M4 5.5h10M9 5.5V18"/><path d="M14.5 13.5h6M14.5 17h4"/><path d="m17.5 5 .9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>'),
   dice: SVG('<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>'),
   alert: SVG('<path d="M12 4 21 19.5H3Z"/><path d="M12 10v4M12 17h.01"/>'),
   chev: SVG('<path d="m6 9 6 6 6-6"/>'),
@@ -89,7 +90,14 @@ const CSS = `
 .fh-studio .chip.alert b{color:var(--warn)}
 .fh-studio .chip.alert:hover{border-color:var(--warn)}
 .fh-studio .chip.shot b{color:var(--accent)}
-.fh-studio .cols{flex:1;min-height:0;display:grid;grid-template-columns:258px minmax(0,1fr) 284px;gap:6px}
+.fh-studio .cols{flex:1;min-height:0;display:grid;grid-template-columns:var(--lw,258px) 6px minmax(0,1fr) 6px var(--rw,284px);gap:0}
+.fh-studio .vsplit,.fh-studio .hsplit{position:relative;flex:none;touch-action:none;z-index:2}
+.fh-studio .vsplit{cursor:col-resize}
+.fh-studio .hsplit{height:6px;cursor:row-resize}
+.fh-studio .vsplit::after,.fh-studio .hsplit::after{content:"";position:absolute;border-radius:2px;background:transparent;transition:background .12s}
+.fh-studio .vsplit::after{top:30%;bottom:30%;left:2px;width:2px}
+.fh-studio .hsplit::after{left:30%;right:30%;top:2px;height:2px}
+.fh-studio .vsplit:hover::after,.fh-studio .hsplit:hover::after,.fh-studio .vsplit.on::after,.fh-studio .hsplit.on::after{background:var(--accent)}
 .fh-studio .col{min-height:0;display:flex;flex-direction:column;border-radius:6px;background:var(--panel);border:1px solid var(--line)}
 .fh-studio .col-head{flex:none;display:flex;align-items:center;gap:6px;padding:5px 9px;border-bottom:1px solid var(--line);font-weight:600;font-size:12px}
 .fh-studio .col-head small{font-weight:400;color:var(--muted);font-size:11px}
@@ -98,7 +106,7 @@ const CSS = `
 .fh-studio .seg button{all:unset;flex:1;text-align:center;padding:2px 0;border-radius:4px;cursor:pointer;font-size:11.5px;color:var(--muted);font-weight:600}
 .fh-studio .seg button:hover{color:var(--fg)}
 .fh-studio .seg button.on{color:var(--accent-fg);background:var(--accent)}
-.fh-studio .center{min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
+.fh-studio .center{min-width:0;min-height:0;display:flex;flex-direction:column;gap:0}
 .fh-studio .stage{flex:1;min-height:200px;display:flex;flex-direction:column;border-radius:6px;border:1px solid var(--line);background:#111;overflow:hidden}
 .fh-studio .stage-top,.fh-studio .stage-bar{flex:none;display:flex;align-items:center;gap:5px;padding:4px 6px;background:var(--panel);min-width:0}
 .fh-studio .stage-top{border-bottom:1px solid var(--line)}
@@ -132,7 +140,7 @@ const CSS = `
 .fh-studio .prompt{flex:none;display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:6px;background:var(--panel);border:1px solid var(--line)}
 .fh-studio textarea{width:100%;resize:none;padding:6px 8px;border-radius:4px;outline:none;color:var(--fg);background:var(--bg);border:1px solid var(--line);font-size:12px;line-height:1.55;font-family:inherit}
 .fh-studio textarea:focus{border-color:var(--accent)}
-.fh-studio textarea.main{height:92px}
+.fh-studio textarea.main{height:var(--ta,92px)}
 .fh-studio textarea.neg{height:44px}
 .fh-studio .tools{flex:none;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .fh-studio .tok{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:4px;cursor:pointer;font-size:11px;color:var(--fg);background:var(--bg);border:1px solid var(--line);white-space:nowrap}
@@ -185,8 +193,8 @@ const CSS = `
 .fh-studio .item{display:flex;align-items:center;gap:4px}
 .fh-studio .item select{flex:1}
 .fh-studio .item input{width:54px;flex:none}
-.fh-studio .hlwrap{position:relative;flex:none;height:92px;border-radius:4px;background:var(--bg)}
-.fh-studio .hlwrap.tall{height:120px}
+.fh-studio .hlwrap{position:relative;flex:none;height:var(--ta,92px);border-radius:4px;background:var(--bg)}
+.fh-studio .hlwrap.tall{height:calc(var(--ta,92px) + 28px)}
 .fh-studio .hlwrap textarea{position:absolute;inset:0;height:100%;box-sizing:border-box;background:transparent;scrollbar-width:thin;scrollbar-gutter:stable}
 .fh-studio .hlwrap .hl{position:absolute;inset:0;box-sizing:border-box;padding:6px 8px;border:1px solid transparent;font-size:12px;line-height:1.55;font-family:inherit;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;overflow:hidden;color:transparent;pointer-events:none;scrollbar-width:thin;scrollbar-gutter:stable}
 .fh-studio .hl mark{color:transparent;border-radius:3px;background:color-mix(in srgb,var(--accent) 30%,transparent)}
@@ -399,6 +407,13 @@ function icon(name, cls = "") {
   if (svg && cls) svg.classList.add(cls);
   return svg || span;
 }
+
+const LAYOUT_KEY = "feihou.easyh3.studio.layout";
+const LAYOUT_DEFAULT = { lw: 258, rw: 284, ta: 92 };
+function loadLayout() {
+  try { return { ...LAYOUT_DEFAULT, ...JSON.parse(localStorage.getItem(LAYOUT_KEY) || "{}") }; } catch { return { ...LAYOUT_DEFAULT }; }
+}
+const FRAME_MODES = ["fl", "t2v"];
 
 const widgetOf = (node, name) => node.widgets?.find((w) => w.name === name);
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -694,6 +709,8 @@ class StudioPanel {
     this.current = null;
     this.root = h("div", "fh-studio");
     isolate(this.root);
+    this.layout = loadLayout();
+    this.applyLayout();
     this.root.addEventListener("dragover", (event) => {
       if ([...(event.dataTransfer?.items || [])].some((item) => item.kind === "file")) {
         event.preventDefault();
@@ -810,10 +827,10 @@ class StudioPanel {
 
   // --- helpers on the current form
   get mode() { return this.catalog.modes[this.form.mode]; }
-  get ref() { return this.form.mode !== "fl"; }
+  get ref() { return !FRAME_MODES.includes(this.form.mode); }
   // The Tela 模型 node's viggle_remake checkpoint makes the run a Viggle Remake (a remake LoRA does too,
   // which the panel cannot see; the run log says so).
-  get remake() { return this.form.mode !== "fl" && /remake/i.test(this.model.checkpoint || ""); }
+  get remake() { return this.ref && /remake/i.test(this.model.checkpoint || ""); }
 
   // What drives the blocks: a node on production_shot, else the 分镜 md loaded on the panel.
   get shot() {
@@ -862,10 +879,57 @@ class StudioPanel {
     }
     root.appendChild(this.renderTop());
     const cols = h("div", "cols");
-    cols.append(this.renderLeft(), this.renderCenter(), this.renderRight());
+    const W = () => this.root.clientWidth || 1000;
+    cols.append(this.renderLeft(), this.splitter("vsplit", "lw", 1, () => W() - this.layout.rw - 320), this.renderCenter(),
+      this.splitter("vsplit", "rw", -1, () => W() - this.layout.lw - 320), this.renderRight());
     root.appendChild(cols);
     this.updateWarnings();
     root.querySelectorAll(".scroll").forEach((el, i) => { el.scrollTop = keepScroll[i] || 0; });
+  }
+
+  applyLayout() {
+    for (const key of Object.keys(LAYOUT_DEFAULT)) this.root.style.setProperty(`--${key}`, `${Math.round(this.layout[key])}px`);
+  }
+
+  // A drag handle: dir 1 = dragging right / down grows the size, -1 = left / up grows it. Double-click resets.
+  splitter(cls, key, dir, maxOf) {
+    const bar = h("div", cls);
+    const x = cls === "vsplit";
+    const MIN = { lw: 200, rw: 220, ta: 44 };
+    bar.title = "拖动改大小，双击恢复";
+    bar.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      bar.setPointerCapture(event.pointerId);
+      const scale = this.root.getBoundingClientRect().width / (this.root.offsetWidth || 1) || 1;   // canvas zoom
+      const start = x ? event.clientX : event.clientY;
+      const from = this.layout[key];
+      bar.classList.add("on");
+      const move = (ev) => {
+        const delta = ((x ? ev.clientX : ev.clientY) - start) / scale * dir;
+        this.layout[key] = Math.max(MIN[key], Math.min(Math.max(MIN[key], maxOf()), from + delta));
+        this.applyLayout();
+      };
+      const up = () => {
+        bar.classList.remove("on");
+        bar.removeEventListener("pointermove", move);
+        bar.removeEventListener("pointerup", up);
+        bar.removeEventListener("pointercancel", up);
+        try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.layout)); } catch {}
+        if (key !== "ta") this.updateStage?.();
+      };
+      bar.addEventListener("pointermove", move);
+      bar.addEventListener("pointerup", up);
+      bar.addEventListener("pointercancel", up);
+    });
+    bar.addEventListener("dblclick", (event) => {
+      event.stopPropagation();
+      this.layout[key] = LAYOUT_DEFAULT[key];
+      this.applyLayout();
+      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.layout)); } catch {}
+    });
+    return bar;
   }
 
   column(title, cls = "") {
@@ -967,7 +1031,7 @@ class StudioPanel {
     this.groupWindow(body);
     this.groupSeed(body);
     const audio = select(this.mode.audio, form.audio || this.mode.audio[0][0], (v) => this.set("audio", v));
-    audio.title = this.ref ? "原片声音：照搬视频 1（或音频 1）的声音，没有声音时自动改成生成。" : "首尾帧只能生成声音或无声。";
+    audio.title = this.ref ? "原片声音：照搬视频 1（或音频 1）的声音，没有声音时自动改成生成。" : `${this.mode.name}只能生成声音或无声。`;
     body.appendChild(group("声音", "", audio));
     return col;
   }
@@ -1329,7 +1393,7 @@ class StudioPanel {
     const form = this.form;
     if (form.ratio === "custom") return `${Math.round(form.cw / 32) * 32}×${Math.round(form.ch / 32) * 32}`;
     const match = /^(\d+):(\d+)$/.exec(String(form.ratio));
-    if (!match) return form.mode === "fl" ? "跟随首帧" : "跟随素材";
+    if (!match) return form.mode === "fl" ? "跟随首帧" : form.mode === "t2v" ? "16:9" : "跟随素材";
     const [a, b] = [Number(match[1]), Number(match[2])];
     const short = Number(form.side) || 736;
     const long = Math.round((short * Math.max(a, b)) / Math.min(a, b) / 32) * 32;
@@ -1339,7 +1403,7 @@ class StudioPanel {
   groupPicture(body) {
     const form = this.form;
     const grid = h("div", "grid2");
-    const ratios = [["auto", form.mode === "fl" ? "跟随首帧" : "跟随素材"], ...this.catalog.ratios.map((x) => [x, x]), ["custom", "自定义"]];
+    const ratios = [["auto", form.mode === "fl" ? "跟随首帧" : form.mode === "t2v" ? "默认 16:9" : "跟随素材"], ...this.catalog.ratios.map((x) => [x, x]), ["custom", "自定义"]];
     grid.appendChild(cell("比例", select(ratios, form.ratio, (v) => this.set("ratio", v))));
     if (form.ratio === "custom") {
       grid.append(cell("宽", num(form.cw, (v) => this.set("cw", v), { min: 256, max: 4096, step: 32 })),
@@ -1469,7 +1533,9 @@ class StudioPanel {
   renderCenter() {
     const center = h("div", "center");
     this.updateStage();
-    center.append(this.stage, this.renderPrompt());
+    // the prompt grows upwards; the stage keeps at least 200 px
+    const room = () => (center.clientHeight || 600) - 200 - ((this.promptBox?.offsetHeight || 140) - this.layout.ta) - 6;
+    center.append(this.stage, this.splitter("hsplit", "ta", -1, room), this.renderPrompt());
     return center;
   }
 
@@ -1577,7 +1643,7 @@ class StudioPanel {
         v.classList.remove("top-v");
         v.controls = true;
         area.appendChild(this.pane(v, "原视频 · 视频 1"));
-      } else if (!this.ref && (Number(form.first) || Number(form.last))) {
+      } else if (form.mode === "fl" && (Number(form.first) || Number(form.last))) {
         area.append(this.pane(this.image(Number(form.first) ? this.card("image", form.first) : null, "没有首帧"), "首帧"),
           this.arrow(), this.pane(this.image(Number(form.last) ? this.card("image", form.last) : null, "没有尾帧"), "尾帧"));
       } else {
@@ -1739,7 +1805,7 @@ class StudioPanel {
     if (this.model.ok && this.model.checkpoint) {
       const name = short(this.model.checkpoint).toLowerCase();
       if (form.mode === "fl" && !name.includes("fl2va")) out.push("首尾帧一般用 fl2va 主模型：在「Tela 模型」节点换成 minimax_h3_fl2va_pruned");
-      if (form.mode !== "fl" && name.includes("fl2va")) out.push(`${this.mode.name}一般用 ref2va 主模型：在「Tela 模型」节点换成 minimax_h3_ref2va_pruned`);
+      if (this.ref && name.includes("fl2va")) out.push(`${this.mode.name}一般用 ref2va 主模型：在「Tela 模型」节点换成 minimax_h3_ref2va_pruned`);
     }
     if (!this.shot.linked && !String(form.prompt || "").trim()) out.push("还没写提示词");
     if (form.mode === "replace" && !this.shot.pack && !this.has("video", 1)) out.push("人物替换要在 Media 的视频 1 放原视频");
@@ -1781,6 +1847,7 @@ class StudioPanel {
   renderPrompt() {
     const form = this.form;
     const box = h("div", "prompt");
+    this.promptBox = box;
     if (this.shot.panel) {
       box.appendChild(this.renderMdBar());
       box.appendChild(this.renderMdList());
