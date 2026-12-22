@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.5
+
+- H3 动作迁移分段: runs with 分镜提示词 and 原片白模 on (人物替换, or an H3 原生 block with @face_mode white) no longer stop with "TypeError: unhashable type: 'dict'" right after the 白模 preview. The 白模 settings, added in v2.0, broke the key of the encoded-window cache. Changing the mask or the 白模 depth encodes the window again, as it should; the same settings reuse it.
+
 ## v2.4
 
 - H3 动作迁移预处理: workflows saved before v2.0 (long-video v2 / v3, 极速版) run again. Their last, empty value landed on the hidden 遮罩尺寸, and the run stopped with "Failed to convert an input value to a INT value: face_mask". Opening such a workflow now restores each setting by name and gives the newer ones their defaults; empty or invalid numbers in a re-saved workflow are repaired too.

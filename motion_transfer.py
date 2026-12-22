@@ -357,12 +357,21 @@ def _remember_window(key, conditioning, latent):
         _WINDOW_CACHE.popitem(last=False)
 
 
+def _hashable(value):
+    """``value`` as part of a cache key: dicts (face_render) and lists as nested tuples."""
+    if isinstance(value, dict):
+        return tuple(sorted((str(key), _hashable(item)) for key, item in value.items()))
+    if isinstance(value, (list, tuple)):
+        return tuple(_hashable(item) for item in value)
+    return value
+
+
 def _build_window(h3_context, builder, start, count, width, height, **options):
     """``builder.build`` with a small cache keyed by request, models and window."""
     if not getattr(builder, "signature", ""):
         return builder.build(start, count, width, height, **options)
     key = (builder.signature, id(h3_context.clip), id(h3_context.video_vae),
-           int(start), int(count), int(width), int(height), tuple(sorted(options.items())))
+           int(start), int(count), int(width), int(height), _hashable(options))
     cached = _WINDOW_CACHE.get(key)
     if cached is not None:
         _WINDOW_CACHE.move_to_end(key)
