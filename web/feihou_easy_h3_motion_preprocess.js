@@ -35,6 +35,13 @@ const OLD_LAYOUTS = [
   ["mode", "remake_lora", "face_blur_on", "face_blur", "face_detector", "face_recognizer"],
 ];
 
+// What a widget goes back to when an older save has no usable value for it (the node's own defaults).
+const DEFAULTS = { face_blur_on: true, face_blur: "自动", face_detector: "scrfd_det_10g",
+  face_recognizer: "buffalo_l/w600k_r50.onnx", face_mask: 130, face_mask_up: -10, [RENDER]: WHITE, [DEPTH]: 6,
+  face_device: "自动" };
+const NUMBERS = ["face_mask", "face_mask_up", DEPTH];
+const ADDED_LATER = [...NUMBERS, RENDER, "face_device"];   // no older layout has these
+
 const widgetOf = (node, name) => node.widgets?.find((w) => w.name === name);
 
 function hide(widget) {
@@ -110,6 +117,11 @@ function migrate(node, info) {
   if (typeof values[0] === "boolean") {
     old = Object.fromEntries(LEGACY.map((name, index) => [name, values[index]]));
     old.mode = old.remake ? SWAP : OFF;
+  } else if (values.length === 7 && typeof values[1] === "string" && typeof values[3] === "string" && values[6] === "") {
+    // The long-video v2 workflows: [mode, remake_lora, face_blur_on (saved as a step count), face_blur,
+    // face_detector, face_recognizer, preview].
+    old = { mode: values[0], face_blur_on: values[2] !== false, face_blur: values[3], face_detector: values[4],
+      face_recognizer: values[5] };
   } else if (values.length === 6 && /\.safetensors$/i.test(String(values[1] ?? ""))
              && typeof values[2] === "string" && values[5] === "") {
     // Saved with the Remake LoRA choice and no 脸部模糊 switch (the long-video v3 workflows):
@@ -134,7 +146,37 @@ function migrate(node, info) {
   const sameFile = (detector?.options?.values || []).find((option) => fileOf(option) === fileOf(old.face_detector));
   if (sameFile !== undefined) setValue(detector, sameFile);
   setChoice(node, "face_recognizer", old.face_recognizer);
+  // By position, the old values also landed on widgets that did not exist yet.
+  for (const name of ADDED_LATER) setValue(widgetOf(node, name), DEFAULTS[name]);
+  for (const name of ["face_blur", "face_detector", "face_recognizer"]) {
+    const widget = widgetOf(node, name);
+    const choices = widget?.options?.values;
+    if (Array.isArray(choices) && !choices.includes(widget.value)) {
+      setValue(widget, choices.includes(DEFAULTS[name]) ? DEFAULTS[name] : choices[0]);
+    }
+  }
   return true;
+}
+
+// A save can end with the preview's empty value, which lands on the next widget (遮罩尺寸 = "") and
+// stops the run; 遮罩尺寸 is hidden, so the user cannot fix it.  Empty or invalid values become the default.
+function repair(node) {
+  for (const name of NUMBERS) {
+    const widget = widgetOf(node, name);
+    if (!widget) continue;
+    const { min = -Infinity, max = Infinity } = widget.options || {};
+    const number = widget.value === "" || widget.value === null || typeof widget.value === "boolean"
+      ? NaN : Number(widget.value);
+    const good = Number.isFinite(number) && number >= min && number <= max;
+    if (!good || number !== widget.value) setValue(widget, good ? number : DEFAULTS[name]);
+  }
+  for (const name of [RENDER, "face_device"]) {
+    const widget = widgetOf(node, name);
+    const choices = widget?.options?.values;
+    if (Array.isArray(choices) && !choices.includes(widget.value)) setValue(widget, DEFAULTS[name]);
+  }
+  const toggle = widgetOf(node, TOGGLE);
+  if (toggle && typeof toggle.value !== "boolean") setValue(toggle, DEFAULTS[TOGGLE]);
 }
 
 function previewWidget(node) {
@@ -242,9 +284,10 @@ app.registerExtension({
       const result = configure?.apply(this, arguments);
       watch(this);
       migrate(this, info);
+      repair(this);
       sync(this);
       // Some frontends re-apply widgets_values after onConfigure.
-      setTimeout(() => { migrate(this, info); sync(this); }, 0);
+      setTimeout(() => { migrate(this, info); repair(this); sync(this); }, 0);
       return result;
     };
   },

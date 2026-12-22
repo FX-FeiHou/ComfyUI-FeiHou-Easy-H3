@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.4
+
+- H3 动作迁移预处理: workflows saved before v2.0 (long-video v2 / v3, 极速版) run again. Their last, empty value landed on the hidden 遮罩尺寸, and the run stopped with "Failed to convert an input value to a INT value: face_mask". Opening such a workflow now restores each setting by name and gives the newer ones their defaults; empty or invalid numbers in a re-saved workflow are repaired too.
+
 ## v2.3
 
 - Tela Studio: a 文生视频 tab next to 首尾帧. It runs from the prompt alone (no first / last frame, no Media needed); 比例 自动 = 16:9 at the chosen short edge. Either the fl2va or the ref2va model works.
