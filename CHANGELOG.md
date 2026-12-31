@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.9
+
+- 分镜 md: a block that does not write `@video` follows one rule in 动作迁移分段, 动作迁移·Tela, Tela Studio and H3-tela Studio. With a video in 视频 1 it is used. With 视频 1 empty the block runs on its pictures alone instead of stopping. Blocks that cannot do without it (`<Video 1>` in the prompt, `@video 1`, `@passthrough`, `@mode swap`, `@blur_people`, `@face_mode white`, `@hold`) stop with a message that names the block. `@video none` works as before.
+- Tela Studio: with a 分镜 md loaded, the block list names the reference video it will use, with a 「不用参考视频」 button for the blocks that do not need one. Blocks without a reference video also run from the 人物替换 page (as 多图参考).
+- 分镜 md: `@video 1`, `@mode replace`, `@mode generate` and `@blur_people off` are accepted.
+- The English v3 workflow no longer carries the name of an example md.
+
 ## v2.8
 
 - Easy H3 Tela Studio: sampling previews work with the tela of H3-tela Studio 2.6 and later (tela 0.6.0 to 0.6.3). That tela serves the moving preview at GET /v1/videos/{id}/clip; the node now reads it there, and still uses /preview with the older one.

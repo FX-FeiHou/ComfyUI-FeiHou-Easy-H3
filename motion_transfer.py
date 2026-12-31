@@ -64,7 +64,7 @@ from .dual_sample import (
 from .nodes import H3HighresRebuilder, MiniMaxH3Context, _window_audio, deferred_text_encoding, has_pending_text, resolve_text_batch
 from .production_continuation import SAVE_KEY, _audio_slice
 from .production_pack import SHOT_TYPE
-from .shot_prompts import load_relay, save_relay
+from .shot_prompts import follow_video, load_relay, save_relay
 from .shot_prompts import (START_MANUAL, advance_block, finish_series, load_held, load_tail, output_root, save_held,
                            save_tail)
 from .shot_prompts import new_series, next_run_numbers, start_mode
@@ -1522,6 +1522,9 @@ class FeiHouEasyH3MotionSegment:
         if builder is None:
             raise ValueError("动作迁移需要 Setup 选择「参考生视频」模式（并重新运行 Setup）。")
         shot = shot_prompts.get("motion") if isinstance(shot_prompts, dict) else None
+        if shot:
+            shot = follow_video(shot, builder.source_frames >= 5)
+            shot_prompts = {**shot_prompts, "motion": shot}
         # A shot md block written @video none (reference generation, e.g. a talk
         # block) takes its length from @range, so the md needs no reference video.
         if builder.source_frames < 5 and not (shot and shot.get("video") is False):
@@ -2099,6 +2102,8 @@ class FeiHouEasyH3MotionPreprocess:
                       "face_device": str(face_device)}
         result = replace(h3_context, motion_preprocess=preprocess)
         shot = shot_prompts.get("motion") if isinstance(shot_prompts, dict) else None
+        if shot and getattr(h3_context, "segment_builder", None) is not None:
+            shot = follow_video(shot, int(getattr(h3_context.segment_builder, "source_frames", 0) or 0) > 0)
         block_mode = _block_mode(preprocess, shot)
         remake = block_mode == MODE_SWAP
         preview = {"summary": "人物替换，原片白模已关闭" if remake else f"{block_mode}，原片的脸不处理"}

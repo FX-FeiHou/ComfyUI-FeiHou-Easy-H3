@@ -395,6 +395,7 @@ class FeiHouEasyH3TelaMotion:
         if builder is None or not isinstance(shot, dict):
             raise ValueError("动作迁移·Tela 要接「分镜提示词」，Setup 选「参考生视频」，并重新运行 Setup。")
         config = _bundle_config(h3_context, builder)
+        shot = mt.follow_video(shot, int(getattr(builder, "source_frames", 0) or 0) > 0)
         fps = float(mt.h3.FPS)
         video, _audio = mt._split_av(h3_context.latent["samples"])
         width, height = int(video.shape[-1]) * mt.VAE_DOWNSAMPLE, int(video.shape[-2]) * mt.VAE_DOWNSAMPLE

@@ -4312,11 +4312,17 @@ class FeiHouEasyH3:
                              ", ".join(f"<Picture {old}>→<Picture {new}>" for old, new in renumber.items()))
             picture_labels = None
         source_items = items
+        if motion_shot:
+            from .shot_prompts import follow_video
+
+            has_video = (any(item.media_type == "video" for item in items)
+                         or any(mod.kind == "video" for mod, _ in refmods))
+            production_shot = {**production_shot, "motion": follow_video(production_shot["motion"], has_video)}
         if motion_shot and production_shot["motion"].get("video") is False:
             # @video none (e.g. a talk block): encode only pictures and audio; the
             # reference video still gives Motion Collect the timeline and source audio.
             items = [item for item in items if item.media_type != "video"]
-            logging.info("Easy H3: 分镜写了 @video none，本块不送参考视频（只编码图片和音频）")
+            logging.info("Easy H3: 本块不送参考视频（只编码图片和音频）")
         lite_fill = kwargs.get("_lite_fill")
         if isinstance(lite_fill, dict) and mode == MODE_REFERENCE:
             # Setup Lite 自动补齐: needs the real media counts, so it runs here.

@@ -1810,7 +1810,7 @@ class StudioPanel {
       if (this.ref && name.includes("fl2va")) out.push(`${this.mode.name}一般用 ref2va 主模型：在「Tela 模型」节点换成 minimax_h3_ref2va_pruned`);
     }
     if (!this.shot.linked && !String(form.prompt || "").trim()) out.push("还没写提示词");
-    if (form.mode === "replace" && !this.shot.pack && !this.has("video", 1)) out.push("人物替换要在 Media 的视频 1 放原视频");
+    if (form.mode === "replace" && !this.shot.linked && !this.has("video", 1)) out.push("人物替换要在 Media 的视频 1 放原视频");
     if (this.ref && this.faceMode() === "white" && this.catalog.white) out.push(`白模用不了：${this.catalog.white}`);
     if (this.ref && form.inpaint.on && !form.inpaint.mask) out.push("局部重绘还没选遮罩");
     const win = this.winCheck();
@@ -2745,7 +2745,7 @@ class StudioPanel {
       };
       if (b.refs?.first) ref(`首帧 图${b.refs.first}`, "Picture", b.refs.first);
       for (const n of pictures) ref(`图${n}`, "Picture", n);
-      if (b.refs?.video) ref("视频1", "Video", 1);
+      if (this.mdUsesVideo(b)) ref("视频1", "Video", 1);
       if (refs.childNodes.length) r2.appendChild(refs);
       const rest = b.tags.filter((x) => !/^(图片 |首帧=|不送图片)/.test(x));
       r2.appendChild(h("span", "tg", b.bad || rest.join(" · ")));
@@ -2770,6 +2770,8 @@ class StudioPanel {
       if (more) more.style.display = chips.scrollHeight > chips.clientHeight + 2 || this.mdBig ? "" : "none";
     };
     requestAnimationFrame(() => fit());
+    const note = this.mdVideoNote(plan, picks);
+    if (note) box.appendChild(note);
     for (const error of plan.errors) box.appendChild(h("div", "hint warn", error));
     if (plan.skipped.length) box.appendChild(h("div", "hint", `这些字段 Studio 不处理，已忽略：${plan.skipped.join("；")}`));
     const block = plan.blocks.find((b) => b.n === cur);
@@ -2799,6 +2801,35 @@ class StudioPanel {
     area.addEventListener("blur", () => setTimeout(() => { if (!this.root.querySelector(".atpop:hover")) this.atClose(); this.render(); }, 150));
     box.appendChild(wrap);
     return box;
+  }
+
+  // Which blocks take 视频 1 when the md does not say (the backend's follow_video, same rule as H3-tela Studio).
+  mdNeedsVideo(b) {
+    const edit = String(this.form.md.edits?.[b.n] ?? "");
+    if (b.refs?.video && /[<＜]\s*Video\s*1\s*[>＞]/i.test(edit)) return true;
+    return !!b.refs?.needs_video;
+  }
+
+  mdUsesVideo(b) {
+    if (!b.refs?.video) return false;
+    return this.mdNeedsVideo(b) || (this.has("video", 1) && !this.form.md.no_video);
+  }
+
+  mdVideoNote(plan, picks) {
+    const md = this.form.md;
+    const run = plan.blocks.filter((b) => picks.includes(b.n));
+    const card = this.card("video", 1);
+    if (!card) {
+      const need = this.ref ? run.filter((b) => b.refs?.video && this.mdNeedsVideo(b)) : [];
+      return need.length ? h("div", "hint warn", `分镜 ${packPicks(need.map((b) => b.n))} 要用参考视频，还没放：把视频放到 Media 的视频 1`) : null;
+    }
+    const free = run.filter((b) => b.refs?.video && !this.mdNeedsVideo(b));
+    if (!free.length || (this.mdWhole && free.length < run.filter((b) => b.refs?.video).length)) return null;
+    const name = card.filename || "视频 1";
+    const note = h("div", "mh");
+    note.append(h("span", "", md.no_video ? `不用参考视频：${free.length} 块按纯参考图生成` : `会用参考视频 ${name}：${free.length} 块没写 @video none`),
+      btn(md.no_video ? "改回用参考视频" : "不用参考视频", () => this.set("md.no_video", !md.no_video)));
+    return note;
   }
 
   // Block status from the run: a block starts (executing), finishes (addResult / progress) or fails.
@@ -2833,6 +2864,7 @@ class StudioPanel {
   setMd(text, name, path = "") {
     const md = this.form.md || (this.form.md = {});
     const same = md.text === text;
+    if (!same && (path || "") !== (md.path || "")) md.no_video = false;
     Object.assign(md, { text, name: name || md.name || "", path: path || "" });
     if (!same) { md.start = MD_SEQUENCE; md.numbers = "1"; md.edits = {}; md.done = null; this.mdRun = null; this.mdCur = 0; }
     this.save();

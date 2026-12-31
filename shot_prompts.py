@@ -108,6 +108,9 @@ TIME_SPLIT = re.compile(r"\s*[-–—~～至]\s*")
 HOLD_KEYS = {"hold", "定格", "开头定格"}
 # @video none: this block encodes no reference video (e.g. a talk block).
 VIDEO_KEYS = {"video", "视频", "参考视频"}
+# @video 1: the block follows reference video 1 (not written = used when there is one).
+VIDEO_ON = {"1", "on", "yes", "true", "用", "送", "开"}
+VIDEO_TAG = re.compile(r"[<＜]\s*Video\s*1\s*[>＞]", re.IGNORECASE)
 VIDEO_OFF = {"none", "no", "off", "0", "false", "-", "无", "空", "不送", "不用", "关"}
 # @audio 分块 (md header): every audio card follows each block's @range, so a talk
 # block sends only its own seconds of the recording as <Audio N>.
@@ -148,8 +151,8 @@ FACE_MODE_BLUR, FACE_MODE_WHITE = "blur", "white_model"
 # what this block (or, in the header, every block) does with reference video 1.
 MODE_KEYS = {"mode", "模式"}
 MODE_OFF, MODE_SWAP = "off", "swap"
-MODE_WORDS = {"关闭": MODE_OFF, "关": MODE_OFF, "原生": MODE_OFF, "off": MODE_OFF, "none": MODE_OFF,
-              "人物替换": MODE_SWAP, "替换": MODE_SWAP, "换人": MODE_SWAP, "remake": MODE_SWAP, "swap": MODE_SWAP}
+MODE_WORDS = {"关闭": MODE_OFF, "关": MODE_OFF, "原生": MODE_OFF, "off": MODE_OFF, "none": MODE_OFF, "generate": MODE_OFF,
+              "人物替换": MODE_SWAP, "替换": MODE_SWAP, "换人": MODE_SWAP, "remake": MODE_SWAP, "swap": MODE_SWAP, "replace": MODE_SWAP}
 # 动作迁移 (Motion Transfer LoRA, TARA / guide latent) was removed: say so instead of "unknown value".
 REMOVED_MODE_WORDS = {"动作迁移", "迁移", "motion", "motion_transfer"}
 MODE_USAGE = "例如 @mode swap 或 @mode off"
@@ -200,6 +203,8 @@ class Shot:
     hold: float = 0.0
     # @video none: False = the block's prompt is encoded without the reference videos.
     video: bool = True
+    # @video 1: the block says it follows reference video 1.
+    video_written: bool = False
     # @first N: picture card N anchors the block's first frame (0 = none).
     first_picture: int = 0
     # @transition crossfade: frames of cross-fade from the previous block (0 = hard cut).
@@ -226,6 +231,28 @@ class Shot:
     @property
     def seconds(self) -> float:
         return round(self.end - self.start, 3)
+
+    def needs_video(self, prompt: str | None = None) -> str:
+        """Why this block can only run with reference video 1 ("" = it can run on pictures alone).
+
+        The same rule as H3-tela Studio.  @segment, @continue, @relay, @first and @face_mode off
+        say nothing: pure reference blocks write them too."""
+        if not self.video and not self.passthrough:
+            return ""
+        if self.passthrough:
+            return "@passthrough"
+        if self.video_written:
+            return "@video 1"
+        tag = VIDEO_TAG.search(self.prompt if prompt is None else str(prompt))
+        if tag:
+            return "提示词里写了 <Video 1>"
+        if self.mode == "swap":
+            return "@mode swap"
+        if self.blur_people:
+            return "@blur_people"
+        if self.face_mode not in ("", "off") or self.face_blur not in ("", "off"):
+            return "@face_mode white"
+        return "@hold" if self.hold else ""
 
     @property
     def start_frame(self) -> int:
@@ -517,6 +544,8 @@ def _mode_value(value: str, where: str) -> str:
 def _blur_people(value: str, where: str) -> tuple:
     """@blur_people 30.13@0.18:0.58, 01:12.5@0.6:0.3 → ((seconds, x, y), ...)."""
     people = []
+    if str(value or "").strip().lower() in {"off", "none", "no", "关", "关闭", "无"}:
+        return ()                   # the header's people do not apply to this block
     for item in re.split(r"[,;，；\s]+", str(value or "").strip()):
         if not item:
             continue
@@ -698,12 +727,13 @@ def parse_shot_prompts(text: str) -> list[Shot]:
             if value not in SOUND_VALUES:
                 raise ValueError(f"第 {sentinel_line} 行：@sound 只能写 source 或 generated（原声 / 生成），实际是「{directives[key]}」")
             sound = SOUND_VALUES[value]
-        video = True
+        video, video_written = True, False
         for key in VIDEO_KEYS & set(directives):
             value = str(directives[key] or "").strip().lower()
-            if value not in VIDEO_OFF:
-                raise ValueError(f"第 {sentinel_line} 行：@video 只能写 none（本块不送参考视频），实际是「{directives[key]}」")
-            video = False
+            if value not in VIDEO_OFF | VIDEO_ON:
+                raise ValueError(f"第 {sentinel_line} 行：@video 只能写 none（本块不送参考视频）或 1（要用参考视频 1），实际是「{directives[key]}」")
+            video = value in VIDEO_ON
+            video_written = video
         first_picture = 0
         for key in FIRST_KEYS & set(directives):
             value = str(directives[key] or "").strip()
@@ -751,7 +781,7 @@ def parse_shot_prompts(text: str) -> list[Shot]:
             LOGGER.warning("Easy H3 shot prompts: 第 %d 行忽略未知字段 %s", sentinel_line, ", ".join(sorted(unknown)))
         shots.append(Shot(index=index, start=start, end=end, prompt=normalize_prompt_tags(prompt, index),
                           pictures=pictures, pictures_explicit=pictures_explicit, continues=continues, relay=relay,
-                          passthrough=passthrough, splits=splits, sound=sound, hold=hold, video=video,
+                          passthrough=passthrough, splits=splits, sound=sound, hold=hold, video=video, video_written=video_written,
                           first_picture=first_picture, crossfade=crossfade, audio_window=audio_window, face_blur=face_blur,
                           face_mask=face_mask, face_mode=face_mode,
                           blur_people=blur_people, aspect=aspect,
@@ -1406,6 +1436,24 @@ def standalone_payload(payload: dict[str, Any], shot: "Shot", studio: bool = Fal
     return payload
 
 
+def follow_video(motion: dict, has_video: bool, skip: bool = False) -> dict:
+    """The block's ``motion`` with @video settled for a block that does not write it.
+
+    Reference video 1 is there: it is used (``skip`` = 「不用参考视频」 drops it from the blocks that
+    do not need it).  It is not: a block that needs it stops the run, any other runs on pictures alone."""
+    if not isinstance(motion, dict) or "needs_video" not in motion or motion.get("passthrough") or motion.get("video") is False:
+        return motion
+    why = str(motion.get("needs_video") or "")
+    if has_video and (why or not skip):
+        return motion
+    if why:
+        raise ValueError(f"分镜 {motion.get('block')} 要用参考视频（{why}），但还没放参考视频：把视频放到 Media 的视频 1 再运行。"
+                         "不跟随视频的块，在 md 里写 @video none。")
+    LOGGER.info("Easy H3 shot prompts: 分镜 %s 没写 @video，%s，按纯参考图生成", motion.get("block"),
+                "已选「不用参考视频」" if has_video else "也没放参考视频")
+    return {**motion, "video": False}
+
+
 def tail_path(series: str, block: int) -> str:
     return os.path.join(series_directory(series), f"tail_{int(block):03d}.npz")
 
@@ -1556,6 +1604,8 @@ def shot_payload(shot: Shot, total: int, markdown_fingerprint: str, series: str,
             "hold_frames": shot.hold_frames,
             # @video none: Setup encodes this block without the reference videos.
             "video": bool(shot.video),
+            # Why the block cannot do without reference video 1 ("" = it can): see follow_video.
+            "needs_video": shot.needs_video(),
             # @first: picture card number of the block's first frame (0 = none).
             "first_picture": int(shot.first_picture),
             # @transition crossfade: frames this block cross-fades in from the previous block (0 = cut).

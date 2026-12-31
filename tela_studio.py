@@ -35,6 +35,7 @@ from . import nodes as easy
 from . import remake as remake_mode
 from . import tela_client, tela_runtime, tela_settings
 from . import tela_nodes as tn
+from .shot_prompts import follow_video
 from .split_nodes import MEDIA_TYPE, _bridge_media
 
 SHOT_TYPE = "FEIHOU_H3_PRODUCTION_SHOT"
@@ -236,7 +237,9 @@ DEFAULT_FORM = {
     "looks": {},
     # 分镜 md loaded on the panel itself: text, path, file name, 顺序生成 / 手动设置, 镜号.
     "md": {"text": "", "path": "", "name": "", "start": "顺序生成", "numbers": "1", "edits": {}, "merge": True,
-           "render": "whole"},
+           "render": "whole",
+           # 「不用参考视频」: blocks that do not write @video and do not need video 1 run on pictures alone.
+           "no_video": False},
     "preset": "", "sampler": "", "steps": "", "cfg": "", "shift_v": "", "shift_a": "",
     "follow": True, "seconds": 5, "ratio": "auto", "side": 736, "cw": 1280, "ch": 720, "audio": "",
     "first": 1, "last": 0, "ref_size": "match", "face_blur": "自动",
@@ -1521,6 +1524,9 @@ def panel_md_shot(md: dict, prompt, unique_id):
     if edit:
         LOGGER.info("Easy H3 Tela Studio：分镜 %d 用面板上改过的提示词", index)
         payload = {**payload, "prompt": edit}
+        if payload["motion"].get("needs_video") or shot_prompts.VIDEO_TAG.search(edit):
+            shot = shot_prompts.parse_shot_prompts(str(md.get("text") or ""))[index - 1]
+            payload["motion"] = {**payload["motion"], "needs_video": shot.needs_video(edit)}
     ui = {key: info.get(key) for key in ("index", "total", "next", "is_last", "range")}
     ui["fp"] = str((payload.get("motion") or {}).get("fingerprint") or shot_prompts.fingerprint(str(md.get("text") or "")))
     ui["edited"] = bool(edit)
@@ -1579,6 +1585,9 @@ def panel_md_whole(md: dict):
                    range=rng, title=f"分镜 {first.index}–{last.index}/{total}", transition="cut", beats=beats)
     payload["motion"] = {**payload["motion"], "frames": frames, "range": [first.start, last.end], "continue": False,
                          "relay": False, "crossfade": 0, "crossfade_next": 0, "is_last": True, "splits": [],
+                         # one render: any block that needs video 1 makes the whole film need it
+                         "needs_video": next((why for shot, beat in zip(span, beats)
+                                              if (why := shot.needs_video(beat["prompt"]))), ""),
                          "first_picture": int(first.first_picture), "whole": [shot.index for shot in span]}
     if any(shot.first_picture for shot in span[1:]) or any(shot.video is False for shot in span) != (first.video is False):
         LOGGER.info("Easy H3 Tela Studio：整片一次生成按第 %d 块的 @first / @video，后面各块的这两项不单独生效", first.index)
@@ -1632,7 +1641,7 @@ def md_plan(text: str) -> dict:
             if getattr(shot, key):
                 skipped.add(note)
         refs = {"pictures": list(shot.pictures) if shot.pictures_explicit else None, "first": shot.first_picture,
-                "video": bool(shot.video or shot.passthrough)}
+                "video": bool(shot.video or shot.passthrough), "needs_video": shot.needs_video()}
         blocks.append({"n": shot.index, "start": shot.start, "end": shot.end, "seconds": shot.seconds, "refs": refs,
                        "prompt": timed_prompt.strip_time_tags(shot.prompt).strip(), "tags": tags,
                        "bad": "" if shot.passthrough or shot.prompt.strip() else "没有提示词"})
@@ -2187,6 +2196,19 @@ class FeiHouEasyH3TelaStudio:
         kwargs = pack_kwargs(shot["raw"]) if shot and not shot["md"] else media_kwargs(studio_media, h3_media)
         first_picture = 0
         if shot and shot["md"]:
+            has_video = any(kwargs.get(f"media_{slot}") is not None and str(kwargs[f"media_{slot}"]).strip()
+                            for slot in range(easy.MAX_IMAGES + 1, easy.MAX_IMAGES + easy.MAX_VIDEOS + 1)
+                            ) or any(x.get("name") for x in form.get("refmods") or [])
+            if form["mode"] not in FRAME_MODES:
+                try:
+                    motion = follow_video(motion, has_video, bool(md_ui and (form.get("md") or {}).get("no_video")))
+                except ValueError as error:
+                    raise StudioError(str(error)) from error
+                shot["motion"] = motion
+                if motion.get("video") is False and form["mode"] == "replace":
+                    # nobody to replace: the block is pure reference generation, the 多图参考 page's run
+                    LOGGER.info("Easy H3 Tela Studio：分镜 %d 不用参考视频，按多图参考跑", shot["index"])
+                    form["mode"] = "multi"
             kwargs, first_picture = shot_media(kwargs, shot)
         if shot and shot["passthrough"]:
             result = self._passthrough(form, shot, kwargs, seed)
