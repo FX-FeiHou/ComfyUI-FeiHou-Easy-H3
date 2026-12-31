@@ -3880,6 +3880,7 @@ function syncEditorThemes(force = false) {
     if (!force && lastVueNodesMode === modern) return;
     lastVueNodesMode = modern;
     for (const node of app.graph?._nodes || []) {
+        if (isMediaNode(node)) applyNativeEditorTheme(node.__feihouMediaWorkbench);
         if (!isTarget(node)) continue;
         applyNativeEditorTheme(node.__h3EditorWrap);
         applyNativeEditorTheme(node.__h3MentionMenu?.element);
@@ -6619,16 +6620,16 @@ function syncEmbeddedMediaResponsiveLayout(node, { resetBaseline = false } = {})
         };
         node.__h3EmbeddedResponsiveLayout = state;
     }
-    // Vue Nodes owns DOM-widget sizing.  Feeding its computedHeight back into
-    // our flex layout causes a loop: ComfyUI expands the host, we treat that
-    // expansion as user space and enlarge it again.  In modern mode, retain
-    // the initial host measurement as a baseline and react only to the node
-    // height delta produced by a real user resize.
-    const allocatedHeight = Number(galleryWidget.computedHeight);
+    // Vue Nodes owns DOM-widget sizing and its computedHeight does not match the
+    // row it draws.  Read the workbench's own height instead: CSS size
+    // containment keeps our content from stretching it, so there is no loop.
+    // The baseline + node height delta is only for a workbench not laid out yet.
+    workbench.style.setProperty("--fh-h3-workbench-min-height", `${Math.round(hostMinHeight)}px`);
+    const allocatedHeight = Number(modernNodes ? workbench.clientHeight : galleryWidget.computedHeight);
     const delta = Number.isFinite(nodeHeight) && nodeHeight > 0 ? nodeHeight - state.nodeHeight : 0;
     const hostHeight = Math.max(
         hostMinHeight,
-        !modernNodes && Number.isFinite(allocatedHeight) && allocatedHeight > 0
+        Number.isFinite(allocatedHeight) && allocatedHeight > 0
             ? allocatedHeight
             : state.hostHeight + delta,
     );
@@ -6856,6 +6857,13 @@ function ensureEmbeddedMediaGallery(node) {
     node.__feihouMediaGallery = gallery;
     node.__feihouMediaWorkbench = workbench;
     node.__feihouMediaGalleryWidget = domWidget;
+    if (typeof ResizeObserver === "function") {
+        // Nodes 2.0 lays the row out after our setup; a switch between 2.0 and classic resizes it too.
+        new ResizeObserver(() => {
+            if (node.__feihouMediaWorkbench !== workbench || !workbench.clientHeight) return;
+            syncEmbeddedMediaResponsiveLayout(node);
+        }).observe(workbench);
+    }
     const domIndex = node.widgets?.indexOf(domWidget) ?? -1;
     const modeIndex = node.widgets?.indexOf(getWidget(node, "mode")) ?? -1;
     if (domIndex >= 0 && modeIndex >= 0 && domIndex !== modeIndex + 1) {
@@ -7254,6 +7262,7 @@ function install() {
       .fh-h3-embedded-workbench {
         display: flex; flex-direction: column; gap: 8px; width: auto; height: 100%; min-width: 0; min-height: 0; box-sizing: border-box; margin: 0 10px; padding: ${EMBEDDED_MEDIA_LAYOUT.workbenchPaddingTop}px 0 ${EMBEDDED_MEDIA_LAYOUT.promptBottomGap}px;
       }
+      .fh-h3-embedded-workbench:not(.is-prompt-only) { contain: size; contain-intrinsic-height: var(--fh-h3-workbench-min-height, 0px); }
       .fh-h3-embedded-workbench.is-media-only { pointer-events: none; }
       .fh-h3-embedded-workbench.is-prompt-only .h3-prompt-editor-wrap { height: auto; flex: 1 1 0; min-height: ${EMBEDDED_MEDIA_LAYOUT.promptMin}px; }
       .fh-h3-embedded-workbench.is-media-only .fh-h3-media-gallery { pointer-events: auto; }

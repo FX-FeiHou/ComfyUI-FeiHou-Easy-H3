@@ -67,6 +67,8 @@ const CSS = `
   --panel:rgba(0,0,0,.16);--fg:var(--component-node-foreground,var(--input-text,#ddd));--muted:var(--descrip-text,#999);
   --line:var(--border-color,#4e4e4e);--accent:var(--p-primary-color,#4a8fe7);--accent-fg:var(--p-primary-contrast-color,#fff);
   --warn:#e0a84a;--bad:#e06c6c;--ok:#5bbf7a;
+  /* Nodes 2.0 sizes a widget row from its content: size containment keeps the panel at the height the node gives it. */
+  contain:size;contain-intrinsic-height:${PANEL_MIN_HEIGHT}px;
   position:relative;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;gap:6px;color:var(--fg);overflow:hidden;
   font-size:12px;line-height:1.45;font-family:inherit}
 .fh-studio *{box-sizing:border-box}

@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.7
+
+- Nodes 2.0: the Media node's cards fill the node again (they stayed at their smallest size with a large empty area below), and the Tela Studio panel no longer sticks out below a short node. Resizing and switching between Nodes 2.0 and classic nodes lay both out again.
+
 ## v2.6
 
 - Workflows: 「人物替换 长视频 一键自动化 工作流 v5 Tela」 is removed. The bundled Tela workflow is 「tela Studio 人物替换 多图参考 首尾帧 长视频 工作流 v1」, updated: title boards and a (bypassed) 制作包分镜加载器, current output settings. It opens on 人物替换 with a plain prompt, no saved look, history or media.
