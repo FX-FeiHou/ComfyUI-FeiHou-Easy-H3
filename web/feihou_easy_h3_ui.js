@@ -8062,8 +8062,8 @@ app.registerExtension({
 // backend (prompt_fill.py) fills a one-line prompt into six sections at run time.
 const LITE_HIDDEN_WIDGETS = ["mode", "advanced", "auto_fill", "negative_prompt", "looks"];
 const LITE_TPL_KEY = "feihou_h3_lite_templates";
-const LITE_LOOK_FIELDS = [["who", "类型", "女人 / 男人 / 女孩 / 男孩 / 动物 / 机器人…"], ["hair", "发型", "例如：齐刘海短发、高马尾"], ["hairColor", "发色", "例如：浅棕色"],
-    ["top", "上衣", "例如：米色针织开衫"], ["bottom", "下装", "例如：暗红格子百褶裙"], ["acc", "配饰", "例如：金色蝴蝶结、眼镜"], ["other", "其他", "鞋、袜子、体型、肤色等，可不填"]];
+const LITE_LOOK_FIELDS = [["who", "类型", "女人 / 男人 / 女孩 / 男孩 / 动物 / 机器人…"], ["hair", "发型", "例如：短卷发、高马尾"], ["hairColor", "发色", "例如：黑色"],
+    ["top", "上衣", "例如：白色衬衫"], ["bottom", "下装", "例如：牛仔裤"], ["acc", "配饰", "例如：眼镜、围巾"], ["other", "其他", "鞋、袜子、体型、肤色等，可不填"]];
 const LITE_ENV_FIELDS = [["place", "地点", "例如：医院病房、海边、咖啡馆"], ["time", "时间", "例如：黄昏"], ["weather", "天气", "例如：晴天"],
     ["light", "光线", "例如：柔和的窗光、暖色灯光"], ["mood", "氛围", "例如：温馨、安静"], ["envOther", "其他", "地面、墙面、主要物件、颜色等，可不填"]];
 const LITE_OPTIONS = {

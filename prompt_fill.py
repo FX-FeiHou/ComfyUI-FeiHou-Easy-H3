@@ -55,7 +55,7 @@ def _clean(look: Mapping, key: str) -> str:
 
 
 def look_zh(look) -> str:
-    """女人，深棕色波波头，上身穿针织开衫，下身穿百褶裙，配饰有蝴蝶结发箍，过膝袜。"""
+    """男人，黑色短发，上身穿白色衬衫，下身穿牛仔裤，配饰有眼镜，运动鞋。"""
     if not isinstance(look, Mapping):
         return ""
     who, hair, color, top, bottom, acc, other = (_clean(look, k) for k in ("who", "hair", "hairColor", "top", "bottom", "acc", "other"))

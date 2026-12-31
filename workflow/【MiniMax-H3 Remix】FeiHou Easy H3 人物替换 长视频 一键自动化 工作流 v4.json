@@ -500,340 +500,6 @@
           "input_ue_unconnectable": {},
           "version": "7.8"
         },
-        "minimax_h3_prompt_reference_doc": {
-          "version": 1,
-          "text": "subject_definitions:\n<Subject 1> is the young woman in <Picture 1>: a shoulder-length chestnut-brown bob with straight bangs and a small upright tuft on top, and a big gold satin bow headband standing upright on her head; large warm brown eyes, a small nose, soft pink lips and a soft round face with fair skin. She wears gold embossed shoulder armour with swirl patterns on both shoulders, a glossy brown leather corset bodice with a high halter collar closed by a gold ring buckle and thin black criss-cross straps; from behind, her upper back is bare with black straps crossing in an X and black lacing down the back of the corset. She has brown leather bands on her upper arms, long brown fingerless leather gloves, a wide brown leather belt with a big round gold buckle, short dark brown leather shorts, and glossy brown thigh-high leather boots with buckled straps and block heels.\n<Video 1> is the source video to edit: a handheld vertical night video, in which a young woman with long straight black hair, a white baseball cap, a dark grey T-shirt, black trousers and dark shoes stands with her back to the camera on a pebbled ground at the foot of stone steps and twirls and swings a long dark staff with glowing red lights. Behind her are a stone platform with white stone balustrades, two tall white dragon-carved pillars at the left and right edges of the frame, smaller white pillars on the platform, palm trees on the right, a black night sky with purple and blue laser beams, and purple spotlights on the ground.\n<Picture 1> is a character sheet of <Subject 1> on a plain black background: a full-body front view on the left and a full-body back view on the right.\n<Picture 2> is the new background: the Heavenly Palace at sunset. A wide pale stone road covered by low drifting white mist leads straight ahead to a grand palace hall with three tiers of golden-tiled roofs and red columns at the top of broad white steps, with a tall multi-tiered pagoda behind it on the left and more golden roofs fading into the haze; the sky is warm gold and amber with soft clouds, the sun glowing low behind the palace, darkening to grey-violet at the top. Two tall white carved pillars with swirling cloud-and-dragon reliefs on square carved bases stand at the left and right of the road, glowing soft violet inside, and two smaller ones stand further in. Four giant heavenly generals in ornate bronze-gold armour with tall pointed helmets and red plumes, holding long spears upright, guard the road: two huge ones at the left and right edges, outside the tall pillars, and two smaller ones further in beside the smaller pillars, all facing inward toward the road.\n\nsummary:\n[video editing + character replacement + background replacement] The woman twirling the staff in <Video 1> becomes <Subject 1>, seen from behind as in the original. The night square behind her becomes the Heavenly Palace of <Picture 2>, with the palace hall ahead of her and the heavenly generals guarding both sides. The camera, her movements and their timing are exactly as in <Video 1>.\n\nretention_analysis:\n<Video 1> (source video editing): fully_preserved - the handheld camera and its small moves and tilts, the slightly wide-angle perspective, the way the background tilts and slides in the frame as the camera moves, the long staff, its shape and its exact path, and the woman's position, steps, turns and every swing, twirl and spin of the staff, frame for frame, on the beat of the music. Not kept at any moment: the original woman's long straight black hair, the white baseball cap, the dark grey T-shirt, the black trousers and the dark shoes; the small red LED lights of the original staff (its light comes only from the effects written below); the black night sky, the purple and blue laser beams, the purple spotlights and the purple light on the ground, the palm trees, the grey pebbles, the stone platform, steps, balustrades and pillars as they are, the candles, lanterns, red boxes and the bystanders on the platform.\n<Picture 1> (appears in [Shot 1]): reference - her hair, the gold bow headband, face, figure, shoulder armour, corset with its back straps and lacing, arm bands, gloves, belt, shorts and boots, from the front and the back views. Its black background and standing poses are not used.\n<Picture 2> (appears in [Shot 1]): reference - the whole new background: the misty road, the palace hall and its steps, the pagoda, the sunset sky, the carved pillars and the four heavenly generals, with its warm golden light.\n<Subject 1> (appears in [Shot 1]): fully_preserved - her look stays the same in every frame.\n\ndetailed_description:\nThe target video is a realistic handheld vertical video, like a real camera filming a live-action scene in the Heavenly Palace at sunset.\n[Shot 1] Every frame matches <Video 1> in camera, framing and movement, with <Subject 1> in place of the original woman. She stands with her back to the camera the whole time, so what is seen of her is the back view of <Picture 1>: the chestnut-brown bob ending above her shoulders, never long black hair and never a cap; the gold satin bow standing upright on her head in every frame, also when she lifts the staff above her head; the gold swirl shoulder armour; her bare upper back with the black X straps and the black lacing of the brown corset; the wide brown belt; the dark brown leather shorts; and the brown thigh-high boots with buckled straps on both legs, seen in full whenever her legs are in the frame. She swings, twirls and spins the staff exactly when and how the original woman does, with the same arm movements and steps; only the person and the place have changed. The staff is the same length and moves on exactly the same path as in <Video 1>, held in her gloved hands. When she turns her head a little, her face is the face of <Picture 1>.\nThe staff is a magic golden-banded staff with visual effects that change over time:\n[00:00.00-00:01.10] The staff is not lit at all: a dull dark iron staff with a dark gold band at each end, no glow, no light and no effects on it, as she walks forward holding it slanted down at her side.\n[00:01.10-00:01.30] She gives the staff a quick small shake in her hand, and it ignites: bright golden-red light bursts out from her grip and races along the staff to both ends, the gold bands flash brilliantly, and a ring of golden light and sparks pulses outward from the staff, briefly lighting the mist and her back.\n[00:01.30-00:09.17] The staff glows brightly for the rest of the video: its whole length shines molten gold and red, with glowing energy flowing along it like liquid light, and the gold bands at both ends burn white-gold. Wisps of white and pale gold immortal mist coil and spiral around the staff and trail behind it. Every swing leaves a glowing golden-red light trail in the air that fades within a moment, and when she spins and twirls it the trails form bright circles and arcs of light around her. Golden sparks and tiny light motes shed from the staff and drift away, and when the staff sweeps low its energy blows the white mist on the road into swirling waves. The effects stay on the staff and around it, follow its movement exactly, and never cover her.\n\nThe background is the Heavenly Palace of <Picture 2> in every frame: the warm gold and amber sunset sky with soft clouds, turning grey-violet at the top; the grand palace hall with three tiers of golden-tiled roofs and red columns ahead of her at the top of broad white steps, the tall pagoda behind it on the left and more golden roofs in the haze; the two tall white carved pillars with their soft violet glow at the left and right, and the two smaller pillars further in; the four giant heavenly generals in bronze-gold armour with spears, standing still and watchful at both sides of the road, facing inward, never stepping in front of her; and the pale stone road under low drifting white mist around her feet. The tall carved pillars stand where the two tall white pillars stood, the smaller pillars where the smaller pillars stood, the palace hall and its steps where the stone platform and steps were, the generals at the left and right edges where the edges of the old scene and the palm trees were, the sunset sky and the pagoda where the black sky was, and the misty road where the pebbles were, with the same perspective, and they tilt and slide in the frame exactly as the old background does in <Video 1> when the camera moves; whenever she or the staff covers part of the background, the same part of the new background is covered. No black night sky, no laser beams, no purple spotlights, no palm trees, no pebbles, no candles or red boxes and no bystanders in modern clothes appear at any moment.\nThe background is alive and moving in every frame, never a still picture: the low white mist rolls and drifts slowly along the road, curling around her boots and swirling away in wisps whenever the staff sweeps low or she steps; thin layers of mist slide past the bases of the pillars and the feet of the generals. In the sky the clouds drift slowly from left to right, their gold and amber edges changing as they pass the sun, and soft sunbeams shift and flicker between them; a few white cranes glide across the sky far behind the palace. The violet glow inside the two tall pillars slowly pulses brighter and dimmer, and its light ripples along the carved dragons. Sunlight shimmers on the golden roof tiles, and the palace lanterns and windows twinkle warmly; tiny golden light motes float up slowly through the air. The heavenly generals are living people, not statues: they breathe, blink and shift their weight slightly, their red helmet plumes and the cloth under their armour stir in the breeze, their hands tighten on their spears, and their eyes and heads turn a little to follow her and the spinning staff, while they stay in their places at the sides of the road. All this movement is calm and natural and never draws the eye away from her.\nShe is lit by the sunset of <Picture 2>: the low golden sun behind the palace in front of her puts a bright warm rim of gold light along her hair, the bow, the shoulder armour and the edges of her arms and boots, and soft warm light bounced up from the mist and the pale road fills her back, bright enough to see the straps, lacing and leather clearly; the brown leather shows warm golden highlights, the gold armour and bow gleam, and once the staff is lit, its golden-red light moves over her gloves, arms, back and the mist around her as it swings; before it lights up there is no glow from it. She casts a soft shadow toward the camera on the misty road. There is no purple or blue spotlight on her, no black background from the reference picture, and she blends in as if filmed on the spot.\nThe video has no subtitles, captions, watermark or logo at any moment.\n\noverall_soundscape:\nThe original sound of <Video 1>.\n\nnon_diegetic_music:\nNone.",
-          "parts": [
-            {
-              "type": "text",
-              "text": "subject_definitions:\n<Subject 1> is the young woman in "
-            },
-            {
-              "type": "mention",
-              "token": "@图片1",
-              "tag": "<Picture 1>",
-              "label": "图片1",
-              "fullLabel": "20261116_235129_QwenEdit_00001_.png",
-              "mediaType": "image",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -1,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=20261116_235129_QwenEdit_00001_.png&type=input"
-            },
-            {
-              "type": "text",
-              "text": ": a shoulder-length chestnut-brown bob with straight bangs and a small upright tuft on top, and a big gold satin bow headband standing upright on her head; large warm brown eyes, a small nose, soft pink lips and a soft round face with fair skin. She wears gold embossed shoulder armour with swirl patterns on both shoulders, a glossy brown leather corset bodice with a high halter collar closed by a gold ring buckle and thin black criss-cross straps; from behind, her upper back is bare with black straps crossing in an X and black lacing down the back of the corset. She has brown leather bands on her upper arms, long brown fingerless leather gloves, a wide brown leather belt with a big round gold buckle, short dark brown leather shorts, and glossy brown thigh-high leather boots with buckled straps and block heels.\n"
-            },
-            {
-              "type": "mention",
-              "token": "@视频1",
-              "tag": "<Video 1>",
-              "label": "视频1",
-              "fullLabel": "金箍棒2.mp4",
-              "mediaType": "video",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -101,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922.mp4&type=input"
-            },
-            {
-              "type": "text",
-              "text": " is the source video to edit: a handheld vertical night video, in which a young woman with long straight black hair, a white baseball cap, a dark grey T-shirt, black trousers and dark shoes stands with her back to the camera on a pebbled ground at the foot of stone steps and twirls and swings a long dark staff with glowing red lights. Behind her are a stone platform with white stone balustrades, two tall white dragon-carved pillars at the left and right edges of the frame, smaller white pillars on the platform, palm trees on the right, a black night sky with purple and blue laser beams, and purple spotlights on the ground.\n"
-            },
-            {
-              "type": "mention",
-              "token": "@图片1",
-              "tag": "<Picture 1>",
-              "label": "图片1",
-              "fullLabel": "20261116_235129_QwenEdit_00001_.png",
-              "mediaType": "image",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -1,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=20261116_235129_QwenEdit_00001_.png&type=input"
-            },
-            {
-              "type": "text",
-              "text": " is a character sheet of <Subject 1> on a plain black background: a full-body front view on the left and a full-body back view on the right.\n"
-            },
-            {
-              "type": "mention",
-              "token": "@图片2",
-              "tag": "<Picture 2>",
-              "label": "图片2",
-              "fullLabel": "金箍棒2-背景图.png",
-              "mediaType": "image",
-              "referenceMode": "index",
-              "ordinal": 2,
-              "sourceId": -2,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922-%E8%83%8C%E6%99%AF%E5%9B%BE.png&type=input"
-            },
-            {
-              "type": "text",
-              "text": " is the new background: the Heavenly Palace at sunset. A wide pale stone road covered by low drifting white mist leads straight ahead to a grand palace hall with three tiers of golden-tiled roofs and red columns at the top of broad white steps, with a tall multi-tiered pagoda behind it on the left and more golden roofs fading into the haze; the sky is warm gold and amber with soft clouds, the sun glowing low behind the palace, darkening to grey-violet at the top. Two tall white carved pillars with swirling cloud-and-dragon reliefs on square carved bases stand at the left and right of the road, glowing soft violet inside, and two smaller ones stand further in. Four giant heavenly generals in ornate bronze-gold armour with tall pointed helmets and red plumes, holding long spears upright, guard the road: two huge ones at the left and right edges, outside the tall pillars, and two smaller ones further in beside the smaller pillars, all facing inward toward the road.\n\nsummary:\n[video editing + character replacement + background replacement] The woman twirling the staff in "
-            },
-            {
-              "type": "mention",
-              "token": "@视频1",
-              "tag": "<Video 1>",
-              "label": "视频1",
-              "fullLabel": "金箍棒2.mp4",
-              "mediaType": "video",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -101,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922.mp4&type=input"
-            },
-            {
-              "type": "text",
-              "text": " becomes <Subject 1>, seen from behind as in the original. The night square behind her becomes the Heavenly Palace of "
-            },
-            {
-              "type": "mention",
-              "token": "@图片2",
-              "tag": "<Picture 2>",
-              "label": "图片2",
-              "fullLabel": "金箍棒2-背景图.png",
-              "mediaType": "image",
-              "referenceMode": "index",
-              "ordinal": 2,
-              "sourceId": -2,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922-%E8%83%8C%E6%99%AF%E5%9B%BE.png&type=input"
-            },
-            {
-              "type": "text",
-              "text": ", with the palace hall ahead of her and the heavenly generals guarding both sides. The camera, her movements and their timing are exactly as in "
-            },
-            {
-              "type": "mention",
-              "token": "@视频1",
-              "tag": "<Video 1>",
-              "label": "视频1",
-              "fullLabel": "金箍棒2.mp4",
-              "mediaType": "video",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -101,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922.mp4&type=input"
-            },
-            {
-              "type": "text",
-              "text": ".\n\nretention_analysis:\n"
-            },
-            {
-              "type": "mention",
-              "token": "@视频1",
-              "tag": "<Video 1>",
-              "label": "视频1",
-              "fullLabel": "金箍棒2.mp4",
-              "mediaType": "video",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -101,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922.mp4&type=input"
-            },
-            {
-              "type": "text",
-              "text": " (source video editing): fully_preserved - the handheld camera and its small moves and tilts, the slightly wide-angle perspective, the way the background tilts and slides in the frame as the camera moves, the long staff, its shape and its exact path, and the woman's position, steps, turns and every swing, twirl and spin of the staff, frame for frame, on the beat of the music. Not kept at any moment: the original woman's long straight black hair, the white baseball cap, the dark grey T-shirt, the black trousers and the dark shoes; the small red LED lights of the original staff (its light comes only from the effects written below); the black night sky, the purple and blue laser beams, the purple spotlights and the purple light on the ground, the palm trees, the grey pebbles, the stone platform, steps, balustrades and pillars as they are, the candles, lanterns, red boxes and the bystanders on the platform.\n"
-            },
-            {
-              "type": "mention",
-              "token": "@图片1",
-              "tag": "<Picture 1>",
-              "label": "图片1",
-              "fullLabel": "20261116_235129_QwenEdit_00001_.png",
-              "mediaType": "image",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -1,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=20261116_235129_QwenEdit_00001_.png&type=input"
-            },
-            {
-              "type": "text",
-              "text": " (appears in [Shot 1]): reference - her hair, the gold bow headband, face, figure, shoulder armour, corset with its back straps and lacing, arm bands, gloves, belt, shorts and boots, from the front and the back views. Its black background and standing poses are not used.\n"
-            },
-            {
-              "type": "mention",
-              "token": "@图片2",
-              "tag": "<Picture 2>",
-              "label": "图片2",
-              "fullLabel": "金箍棒2-背景图.png",
-              "mediaType": "image",
-              "referenceMode": "index",
-              "ordinal": 2,
-              "sourceId": -2,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922-%E8%83%8C%E6%99%AF%E5%9B%BE.png&type=input"
-            },
-            {
-              "type": "text",
-              "text": " (appears in [Shot 1]): reference - the whole new background: the misty road, the palace hall and its steps, the pagoda, the sunset sky, the carved pillars and the four heavenly generals, with its warm golden light.\n<Subject 1> (appears in [Shot 1]): fully_preserved - her look stays the same in every frame.\n\ndetailed_description:\nThe target video is a realistic handheld vertical video, like a real camera filming a live-action scene in the Heavenly Palace at sunset.\n[Shot 1] Every frame matches "
-            },
-            {
-              "type": "mention",
-              "token": "@视频1",
-              "tag": "<Video 1>",
-              "label": "视频1",
-              "fullLabel": "金箍棒2.mp4",
-              "mediaType": "video",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -101,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922.mp4&type=input"
-            },
-            {
-              "type": "text",
-              "text": " in camera, framing and movement, with <Subject 1> in place of the original woman. She stands with her back to the camera the whole time, so what is seen of her is the back view of "
-            },
-            {
-              "type": "mention",
-              "token": "@图片1",
-              "tag": "<Picture 1>",
-              "label": "图片1",
-              "fullLabel": "20261116_235129_QwenEdit_00001_.png",
-              "mediaType": "image",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -1,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=20261116_235129_QwenEdit_00001_.png&type=input"
-            },
-            {
-              "type": "text",
-              "text": ": the chestnut-brown bob ending above her shoulders, never long black hair and never a cap; the gold satin bow standing upright on her head in every frame, also when she lifts the staff above her head; the gold swirl shoulder armour; her bare upper back with the black X straps and the black lacing of the brown corset; the wide brown belt; the dark brown leather shorts; and the brown thigh-high boots with buckled straps on both legs, seen in full whenever her legs are in the frame. She swings, twirls and spins the staff exactly when and how the original woman does, with the same arm movements and steps; only the person and the place have changed. The staff is the same length and moves on exactly the same path as in "
-            },
-            {
-              "type": "mention",
-              "token": "@视频1",
-              "tag": "<Video 1>",
-              "label": "视频1",
-              "fullLabel": "金箍棒2.mp4",
-              "mediaType": "video",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -101,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922.mp4&type=input"
-            },
-            {
-              "type": "text",
-              "text": ", held in her gloved hands. When she turns her head a little, her face is the face of "
-            },
-            {
-              "type": "mention",
-              "token": "@图片1",
-              "tag": "<Picture 1>",
-              "label": "图片1",
-              "fullLabel": "20261116_235129_QwenEdit_00001_.png",
-              "mediaType": "image",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -1,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=20261116_235129_QwenEdit_00001_.png&type=input"
-            },
-            {
-              "type": "text",
-              "text": ".\nThe staff is a magic golden-banded staff with visual effects that change over time:\n[00:00.00-00:01.10] The staff is not lit at all: a dull dark iron staff with a dark gold band at each end, no glow, no light and no effects on it, as she walks forward holding it slanted down at her side.\n[00:01.10-00:01.30] She gives the staff a quick small shake in her hand, and it ignites: bright golden-red light bursts out from her grip and races along the staff to both ends, the gold bands flash brilliantly, and a ring of golden light and sparks pulses outward from the staff, briefly lighting the mist and her back.\n[00:01.30-00:09.17] The staff glows brightly for the rest of the video: its whole length shines molten gold and red, with glowing energy flowing along it like liquid light, and the gold bands at both ends burn white-gold. Wisps of white and pale gold immortal mist coil and spiral around the staff and trail behind it. Every swing leaves a glowing golden-red light trail in the air that fades within a moment, and when she spins and twirls it the trails form bright circles and arcs of light around her. Golden sparks and tiny light motes shed from the staff and drift away, and when the staff sweeps low its energy blows the white mist on the road into swirling waves. The effects stay on the staff and around it, follow its movement exactly, and never cover her.\n\nThe background is the Heavenly Palace of "
-            },
-            {
-              "type": "mention",
-              "token": "@图片2",
-              "tag": "<Picture 2>",
-              "label": "图片2",
-              "fullLabel": "金箍棒2-背景图.png",
-              "mediaType": "image",
-              "referenceMode": "index",
-              "ordinal": 2,
-              "sourceId": -2,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922-%E8%83%8C%E6%99%AF%E5%9B%BE.png&type=input"
-            },
-            {
-              "type": "text",
-              "text": " in every frame: the warm gold and amber sunset sky with soft clouds, turning grey-violet at the top; the grand palace hall with three tiers of golden-tiled roofs and red columns ahead of her at the top of broad white steps, the tall pagoda behind it on the left and more golden roofs in the haze; the two tall white carved pillars with their soft violet glow at the left and right, and the two smaller pillars further in; the four giant heavenly generals in bronze-gold armour with spears, standing still and watchful at both sides of the road, facing inward, never stepping in front of her; and the pale stone road under low drifting white mist around her feet. The tall carved pillars stand where the two tall white pillars stood, the smaller pillars where the smaller pillars stood, the palace hall and its steps where the stone platform and steps were, the generals at the left and right edges where the edges of the old scene and the palm trees were, the sunset sky and the pagoda where the black sky was, and the misty road where the pebbles were, with the same perspective, and they tilt and slide in the frame exactly as the old background does in "
-            },
-            {
-              "type": "mention",
-              "token": "@视频1",
-              "tag": "<Video 1>",
-              "label": "视频1",
-              "fullLabel": "金箍棒2.mp4",
-              "mediaType": "video",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -101,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922.mp4&type=input"
-            },
-            {
-              "type": "text",
-              "text": " when the camera moves; whenever she or the staff covers part of the background, the same part of the new background is covered. No black night sky, no laser beams, no purple spotlights, no palm trees, no pebbles, no candles or red boxes and no bystanders in modern clothes appear at any moment.\nThe background is alive and moving in every frame, never a still picture: the low white mist rolls and drifts slowly along the road, curling around her boots and swirling away in wisps whenever the staff sweeps low or she steps; thin layers of mist slide past the bases of the pillars and the feet of the generals. In the sky the clouds drift slowly from left to right, their gold and amber edges changing as they pass the sun, and soft sunbeams shift and flicker between them; a few white cranes glide across the sky far behind the palace. The violet glow inside the two tall pillars slowly pulses brighter and dimmer, and its light ripples along the carved dragons. Sunlight shimmers on the golden roof tiles, and the palace lanterns and windows twinkle warmly; tiny golden light motes float up slowly through the air. The heavenly generals are living people, not statues: they breathe, blink and shift their weight slightly, their red helmet plumes and the cloth under their armour stir in the breeze, their hands tighten on their spears, and their eyes and heads turn a little to follow her and the spinning staff, while they stay in their places at the sides of the road. All this movement is calm and natural and never draws the eye away from her.\nShe is lit by the sunset of "
-            },
-            {
-              "type": "mention",
-              "token": "@图片2",
-              "tag": "<Picture 2>",
-              "label": "图片2",
-              "fullLabel": "金箍棒2-背景图.png",
-              "mediaType": "image",
-              "referenceMode": "index",
-              "ordinal": 2,
-              "sourceId": -2,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922-%E8%83%8C%E6%99%AF%E5%9B%BE.png&type=input"
-            },
-            {
-              "type": "text",
-              "text": ": the low golden sun behind the palace in front of her puts a bright warm rim of gold light along her hair, the bow, the shoulder armour and the edges of her arms and boots, and soft warm light bounced up from the mist and the pale road fills her back, bright enough to see the straps, lacing and leather clearly; the brown leather shows warm golden highlights, the gold armour and bow gleam, and once the staff is lit, its golden-red light moves over her gloves, arms, back and the mist around her as it swings; before it lights up there is no glow from it. She casts a soft shadow toward the camera on the misty road. There is no purple or blue spotlight on her, no black background from the reference picture, and she blends in as if filmed on the spot.\nThe video has no subtitles, captions, watermark or logo at any moment.\n\noverall_soundscape:\nThe original sound of "
-            },
-            {
-              "type": "mention",
-              "token": "@视频1",
-              "tag": "<Video 1>",
-              "label": "视频1",
-              "fullLabel": "金箍棒2.mp4",
-              "mediaType": "video",
-              "referenceMode": "index",
-              "ordinal": 1,
-              "sourceId": -101,
-              "sourceSlot": 0,
-              "refmodKey": "",
-              "previewUrl": "/view?filename=%E9%87%91%E7%AE%8D%E6%A3%922.mp4&type=input"
-            },
-            {
-              "type": "text",
-              "text": ".\n\nnon_diegetic_music:\nNone."
-            }
-          ]
-        },
         "feihou_h3_production_preview": {
           "fallback": {
             "fps": 24,
@@ -845,7 +511,7 @@
       },
       "widgets_values": [
         "参考生视频",
-        "subject_definitions:\n<Subject 1> is the young woman in <Picture 1>: a shoulder-length chestnut-brown bob with straight bangs and a small upright tuft on top, and a big gold satin bow headband standing upright on her head; large warm brown eyes, a small nose, soft pink lips and a soft round face with fair skin. She wears gold embossed shoulder armour with swirl patterns on both shoulders, a glossy brown leather corset bodice with a high halter collar closed by a gold ring buckle and thin black criss-cross straps; from behind, her upper back is bare with black straps crossing in an X and black lacing down the back of the corset. She has brown leather bands on her upper arms, long brown fingerless leather gloves, a wide brown leather belt with a big round gold buckle, short dark brown leather shorts, and glossy brown thigh-high leather boots with buckled straps and block heels.\n<Video 1> is the source video to edit: a handheld vertical night video, in which a young woman with long straight black hair, a white baseball cap, a dark grey T-shirt, black trousers and dark shoes stands with her back to the camera on a pebbled ground at the foot of stone steps and twirls and swings a long dark staff with glowing red lights. Behind her are a stone platform with white stone balustrades, two tall white dragon-carved pillars at the left and right edges of the frame, smaller white pillars on the platform, palm trees on the right, a black night sky with purple and blue laser beams, and purple spotlights on the ground.\n<Picture 1> is a character sheet of <Subject 1> on a plain black background: a full-body front view on the left and a full-body back view on the right.\n<Picture 2> is the new background: the Heavenly Palace at sunset. A wide pale stone road covered by low drifting white mist leads straight ahead to a grand palace hall with three tiers of golden-tiled roofs and red columns at the top of broad white steps, with a tall multi-tiered pagoda behind it on the left and more golden roofs fading into the haze; the sky is warm gold and amber with soft clouds, the sun glowing low behind the palace, darkening to grey-violet at the top. Two tall white carved pillars with swirling cloud-and-dragon reliefs on square carved bases stand at the left and right of the road, glowing soft violet inside, and two smaller ones stand further in. Four giant heavenly generals in ornate bronze-gold armour with tall pointed helmets and red plumes, holding long spears upright, guard the road: two huge ones at the left and right edges, outside the tall pillars, and two smaller ones further in beside the smaller pillars, all facing inward toward the road.\n\nsummary:\n[video editing + character replacement + background replacement] The woman twirling the staff in <Video 1> becomes <Subject 1>, seen from behind as in the original. The night square behind her becomes the Heavenly Palace of <Picture 2>, with the palace hall ahead of her and the heavenly generals guarding both sides. The camera, her movements and their timing are exactly as in <Video 1>.\n\nretention_analysis:\n<Video 1> (source video editing): fully_preserved - the handheld camera and its small moves and tilts, the slightly wide-angle perspective, the way the background tilts and slides in the frame as the camera moves, the long staff, its shape and its exact path, and the woman's position, steps, turns and every swing, twirl and spin of the staff, frame for frame, on the beat of the music. Not kept at any moment: the original woman's long straight black hair, the white baseball cap, the dark grey T-shirt, the black trousers and the dark shoes; the small red LED lights of the original staff (its light comes only from the effects written below); the black night sky, the purple and blue laser beams, the purple spotlights and the purple light on the ground, the palm trees, the grey pebbles, the stone platform, steps, balustrades and pillars as they are, the candles, lanterns, red boxes and the bystanders on the platform.\n<Picture 1> (appears in [Shot 1]): reference - her hair, the gold bow headband, face, figure, shoulder armour, corset with its back straps and lacing, arm bands, gloves, belt, shorts and boots, from the front and the back views. Its black background and standing poses are not used.\n<Picture 2> (appears in [Shot 1]): reference - the whole new background: the misty road, the palace hall and its steps, the pagoda, the sunset sky, the carved pillars and the four heavenly generals, with its warm golden light.\n<Subject 1> (appears in [Shot 1]): fully_preserved - her look stays the same in every frame.\n\ndetailed_description:\nThe target video is a realistic handheld vertical video, like a real camera filming a live-action scene in the Heavenly Palace at sunset.\n[Shot 1] Every frame matches <Video 1> in camera, framing and movement, with <Subject 1> in place of the original woman. She stands with her back to the camera the whole time, so what is seen of her is the back view of <Picture 1>: the chestnut-brown bob ending above her shoulders, never long black hair and never a cap; the gold satin bow standing upright on her head in every frame, also when she lifts the staff above her head; the gold swirl shoulder armour; her bare upper back with the black X straps and the black lacing of the brown corset; the wide brown belt; the dark brown leather shorts; and the brown thigh-high boots with buckled straps on both legs, seen in full whenever her legs are in the frame. She swings, twirls and spins the staff exactly when and how the original woman does, with the same arm movements and steps; only the person and the place have changed. The staff is the same length and moves on exactly the same path as in <Video 1>, held in her gloved hands. When she turns her head a little, her face is the face of <Picture 1>.\nThe staff is a magic golden-banded staff with visual effects that change over time:\n[00:00.00-00:01.10] The staff is not lit at all: a dull dark iron staff with a dark gold band at each end, no glow, no light and no effects on it, as she walks forward holding it slanted down at her side.\n[00:01.10-00:01.30] She gives the staff a quick small shake in her hand, and it ignites: bright golden-red light bursts out from her grip and races along the staff to both ends, the gold bands flash brilliantly, and a ring of golden light and sparks pulses outward from the staff, briefly lighting the mist and her back.\n[00:01.30-00:09.17] The staff glows brightly for the rest of the video: its whole length shines molten gold and red, with glowing energy flowing along it like liquid light, and the gold bands at both ends burn white-gold. Wisps of white and pale gold immortal mist coil and spiral around the staff and trail behind it. Every swing leaves a glowing golden-red light trail in the air that fades within a moment, and when she spins and twirls it the trails form bright circles and arcs of light around her. Golden sparks and tiny light motes shed from the staff and drift away, and when the staff sweeps low its energy blows the white mist on the road into swirling waves. The effects stay on the staff and around it, follow its movement exactly, and never cover her.\n\nThe background is the Heavenly Palace of <Picture 2> in every frame: the warm gold and amber sunset sky with soft clouds, turning grey-violet at the top; the grand palace hall with three tiers of golden-tiled roofs and red columns ahead of her at the top of broad white steps, the tall pagoda behind it on the left and more golden roofs in the haze; the two tall white carved pillars with their soft violet glow at the left and right, and the two smaller pillars further in; the four giant heavenly generals in bronze-gold armour with spears, standing still and watchful at both sides of the road, facing inward, never stepping in front of her; and the pale stone road under low drifting white mist around her feet. The tall carved pillars stand where the two tall white pillars stood, the smaller pillars where the smaller pillars stood, the palace hall and its steps where the stone platform and steps were, the generals at the left and right edges where the edges of the old scene and the palm trees were, the sunset sky and the pagoda where the black sky was, and the misty road where the pebbles were, with the same perspective, and they tilt and slide in the frame exactly as the old background does in <Video 1> when the camera moves; whenever she or the staff covers part of the background, the same part of the new background is covered. No black night sky, no laser beams, no purple spotlights, no palm trees, no pebbles, no candles or red boxes and no bystanders in modern clothes appear at any moment.\nThe background is alive and moving in every frame, never a still picture: the low white mist rolls and drifts slowly along the road, curling around her boots and swirling away in wisps whenever the staff sweeps low or she steps; thin layers of mist slide past the bases of the pillars and the feet of the generals. In the sky the clouds drift slowly from left to right, their gold and amber edges changing as they pass the sun, and soft sunbeams shift and flicker between them; a few white cranes glide across the sky far behind the palace. The violet glow inside the two tall pillars slowly pulses brighter and dimmer, and its light ripples along the carved dragons. Sunlight shimmers on the golden roof tiles, and the palace lanterns and windows twinkle warmly; tiny golden light motes float up slowly through the air. The heavenly generals are living people, not statues: they breathe, blink and shift their weight slightly, their red helmet plumes and the cloth under their armour stir in the breeze, their hands tighten on their spears, and their eyes and heads turn a little to follow her and the spinning staff, while they stay in their places at the sides of the road. All this movement is calm and natural and never draws the eye away from her.\nShe is lit by the sunset of <Picture 2>: the low golden sun behind the palace in front of her puts a bright warm rim of gold light along her hair, the bow, the shoulder armour and the edges of her arms and boots, and soft warm light bounced up from the mist and the pale road fills her back, bright enough to see the straps, lacing and leather clearly; the brown leather shows warm golden highlights, the gold armour and bow gleam, and once the staff is lit, its golden-red light moves over her gloves, arms, back and the mist around her as it swings; before it lights up there is no glow from it. She casts a soft shadow toward the camera on the misty road. There is no purple or blue spotlight on her, no black background from the reference picture, and she blends in as if filmed on the spot.\nThe video has no subtitles, captions, watermark or logo at any moment.\n\noverall_soundscape:\nThe original sound of <Video 1>.\n\nnon_diegetic_music:\nNone.",
+        "",
         "720P",
         "9:16",
         1344,
@@ -866,7 +532,7 @@
       ],
       "widgets_values_named": {
         "mode": "参考生视频",
-        "prompt": "subject_definitions:\n<Subject 1> is the young woman in <Picture 1>: a shoulder-length chestnut-brown bob with straight bangs and a small upright tuft on top, and a big gold satin bow headband standing upright on her head; large warm brown eyes, a small nose, soft pink lips and a soft round face with fair skin. She wears gold embossed shoulder armour with swirl patterns on both shoulders, a glossy brown leather corset bodice with a high halter collar closed by a gold ring buckle and thin black criss-cross straps; from behind, her upper back is bare with black straps crossing in an X and black lacing down the back of the corset. She has brown leather bands on her upper arms, long brown fingerless leather gloves, a wide brown leather belt with a big round gold buckle, short dark brown leather shorts, and glossy brown thigh-high leather boots with buckled straps and block heels.\n<Video 1> is the source video to edit: a handheld vertical night video, in which a young woman with long straight black hair, a white baseball cap, a dark grey T-shirt, black trousers and dark shoes stands with her back to the camera on a pebbled ground at the foot of stone steps and twirls and swings a long dark staff with glowing red lights. Behind her are a stone platform with white stone balustrades, two tall white dragon-carved pillars at the left and right edges of the frame, smaller white pillars on the platform, palm trees on the right, a black night sky with purple and blue laser beams, and purple spotlights on the ground.\n<Picture 1> is a character sheet of <Subject 1> on a plain black background: a full-body front view on the left and a full-body back view on the right.\n<Picture 2> is the new background: the Heavenly Palace at sunset. A wide pale stone road covered by low drifting white mist leads straight ahead to a grand palace hall with three tiers of golden-tiled roofs and red columns at the top of broad white steps, with a tall multi-tiered pagoda behind it on the left and more golden roofs fading into the haze; the sky is warm gold and amber with soft clouds, the sun glowing low behind the palace, darkening to grey-violet at the top. Two tall white carved pillars with swirling cloud-and-dragon reliefs on square carved bases stand at the left and right of the road, glowing soft violet inside, and two smaller ones stand further in. Four giant heavenly generals in ornate bronze-gold armour with tall pointed helmets and red plumes, holding long spears upright, guard the road: two huge ones at the left and right edges, outside the tall pillars, and two smaller ones further in beside the smaller pillars, all facing inward toward the road.\n\nsummary:\n[video editing + character replacement + background replacement] The woman twirling the staff in <Video 1> becomes <Subject 1>, seen from behind as in the original. The night square behind her becomes the Heavenly Palace of <Picture 2>, with the palace hall ahead of her and the heavenly generals guarding both sides. The camera, her movements and their timing are exactly as in <Video 1>.\n\nretention_analysis:\n<Video 1> (source video editing): fully_preserved - the handheld camera and its small moves and tilts, the slightly wide-angle perspective, the way the background tilts and slides in the frame as the camera moves, the long staff, its shape and its exact path, and the woman's position, steps, turns and every swing, twirl and spin of the staff, frame for frame, on the beat of the music. Not kept at any moment: the original woman's long straight black hair, the white baseball cap, the dark grey T-shirt, the black trousers and the dark shoes; the small red LED lights of the original staff (its light comes only from the effects written below); the black night sky, the purple and blue laser beams, the purple spotlights and the purple light on the ground, the palm trees, the grey pebbles, the stone platform, steps, balustrades and pillars as they are, the candles, lanterns, red boxes and the bystanders on the platform.\n<Picture 1> (appears in [Shot 1]): reference - her hair, the gold bow headband, face, figure, shoulder armour, corset with its back straps and lacing, arm bands, gloves, belt, shorts and boots, from the front and the back views. Its black background and standing poses are not used.\n<Picture 2> (appears in [Shot 1]): reference - the whole new background: the misty road, the palace hall and its steps, the pagoda, the sunset sky, the carved pillars and the four heavenly generals, with its warm golden light.\n<Subject 1> (appears in [Shot 1]): fully_preserved - her look stays the same in every frame.\n\ndetailed_description:\nThe target video is a realistic handheld vertical video, like a real camera filming a live-action scene in the Heavenly Palace at sunset.\n[Shot 1] Every frame matches <Video 1> in camera, framing and movement, with <Subject 1> in place of the original woman. She stands with her back to the camera the whole time, so what is seen of her is the back view of <Picture 1>: the chestnut-brown bob ending above her shoulders, never long black hair and never a cap; the gold satin bow standing upright on her head in every frame, also when she lifts the staff above her head; the gold swirl shoulder armour; her bare upper back with the black X straps and the black lacing of the brown corset; the wide brown belt; the dark brown leather shorts; and the brown thigh-high boots with buckled straps on both legs, seen in full whenever her legs are in the frame. She swings, twirls and spins the staff exactly when and how the original woman does, with the same arm movements and steps; only the person and the place have changed. The staff is the same length and moves on exactly the same path as in <Video 1>, held in her gloved hands. When she turns her head a little, her face is the face of <Picture 1>.\nThe staff is a magic golden-banded staff with visual effects that change over time:\n[00:00.00-00:01.10] The staff is not lit at all: a dull dark iron staff with a dark gold band at each end, no glow, no light and no effects on it, as she walks forward holding it slanted down at her side.\n[00:01.10-00:01.30] She gives the staff a quick small shake in her hand, and it ignites: bright golden-red light bursts out from her grip and races along the staff to both ends, the gold bands flash brilliantly, and a ring of golden light and sparks pulses outward from the staff, briefly lighting the mist and her back.\n[00:01.30-00:09.17] The staff glows brightly for the rest of the video: its whole length shines molten gold and red, with glowing energy flowing along it like liquid light, and the gold bands at both ends burn white-gold. Wisps of white and pale gold immortal mist coil and spiral around the staff and trail behind it. Every swing leaves a glowing golden-red light trail in the air that fades within a moment, and when she spins and twirls it the trails form bright circles and arcs of light around her. Golden sparks and tiny light motes shed from the staff and drift away, and when the staff sweeps low its energy blows the white mist on the road into swirling waves. The effects stay on the staff and around it, follow its movement exactly, and never cover her.\n\nThe background is the Heavenly Palace of <Picture 2> in every frame: the warm gold and amber sunset sky with soft clouds, turning grey-violet at the top; the grand palace hall with three tiers of golden-tiled roofs and red columns ahead of her at the top of broad white steps, the tall pagoda behind it on the left and more golden roofs in the haze; the two tall white carved pillars with their soft violet glow at the left and right, and the two smaller pillars further in; the four giant heavenly generals in bronze-gold armour with spears, standing still and watchful at both sides of the road, facing inward, never stepping in front of her; and the pale stone road under low drifting white mist around her feet. The tall carved pillars stand where the two tall white pillars stood, the smaller pillars where the smaller pillars stood, the palace hall and its steps where the stone platform and steps were, the generals at the left and right edges where the edges of the old scene and the palm trees were, the sunset sky and the pagoda where the black sky was, and the misty road where the pebbles were, with the same perspective, and they tilt and slide in the frame exactly as the old background does in <Video 1> when the camera moves; whenever she or the staff covers part of the background, the same part of the new background is covered. No black night sky, no laser beams, no purple spotlights, no palm trees, no pebbles, no candles or red boxes and no bystanders in modern clothes appear at any moment.\nThe background is alive and moving in every frame, never a still picture: the low white mist rolls and drifts slowly along the road, curling around her boots and swirling away in wisps whenever the staff sweeps low or she steps; thin layers of mist slide past the bases of the pillars and the feet of the generals. In the sky the clouds drift slowly from left to right, their gold and amber edges changing as they pass the sun, and soft sunbeams shift and flicker between them; a few white cranes glide across the sky far behind the palace. The violet glow inside the two tall pillars slowly pulses brighter and dimmer, and its light ripples along the carved dragons. Sunlight shimmers on the golden roof tiles, and the palace lanterns and windows twinkle warmly; tiny golden light motes float up slowly through the air. The heavenly generals are living people, not statues: they breathe, blink and shift their weight slightly, their red helmet plumes and the cloth under their armour stir in the breeze, their hands tighten on their spears, and their eyes and heads turn a little to follow her and the spinning staff, while they stay in their places at the sides of the road. All this movement is calm and natural and never draws the eye away from her.\nShe is lit by the sunset of <Picture 2>: the low golden sun behind the palace in front of her puts a bright warm rim of gold light along her hair, the bow, the shoulder armour and the edges of her arms and boots, and soft warm light bounced up from the mist and the pale road fills her back, bright enough to see the straps, lacing and leather clearly; the brown leather shows warm golden highlights, the gold armour and bow gleam, and once the staff is lit, its golden-red light moves over her gloves, arms, back and the mist around her as it swings; before it lights up there is no glow from it. She casts a soft shadow toward the camera on the misty road. There is no purple or blue spotlight on her, no black background from the reference picture, and she blends in as if filmed on the spot.\nThe video has no subtitles, captions, watermark or logo at any moment.\n\noverall_soundscape:\nThe original sound of <Video 1>.\n\nnon_diegetic_music:\nNone.",
+        "prompt": "",
         "resolution": "720P",
         "aspect_ratio": "9:16",
         "width": 1344,
@@ -2104,21 +1770,20 @@
           "version": "7.8",
           "input_ue_unconnectable": {}
         },
-        "feihou_md_name": "分镜_金箍棒2_动作迁移_Remake_背景图.md"
+        "feihou_md_name": ""
       },
       "widgets_values": [
-        "# 金箍棒2 · Remake 上下文动作迁移（换人 + 背景换成场景图）\n# 参考视频 1：金箍棒2.mp4（用原声）\n# 参考图 1：金箍棒.png（正面 + 背面设定图）\n# 参考图 2：金箍棒2-背景图.png（天宫场景图）\n@fps 24\n@aspect 9:16\n@mode swap\n@segment context,window=192,overlap=39,chunk=30\n@characters\n1 = 背对镜头耍棍的黑长发女生（白色棒球帽、深灰 T 恤、黑色长裤） → 图卡 1\n\n===== FEIHOU_SHOT 01 =====\n@range 00:00.00-00:09.17\n@pictures 1,2\n@sound source\n@face_blur off\nsubject_definitions:\n<Subject 1> is the young woman in <Picture 1>: a shoulder-length chestnut-brown bob with straight bangs and a small upright tuft on top, and a big gold satin bow headband standing upright on her head; large warm brown eyes, a small nose, soft pink lips and a soft round face with fair skin. She wears gold embossed shoulder armour with swirl patterns on both shoulders, a glossy brown leather corset bodice with a high halter collar closed by a gold ring buckle and thin black criss-cross straps; from behind, her upper back is bare with black straps crossing in an X and black lacing down the back of the corset. She has brown leather bands on her upper arms, long brown fingerless leather gloves, a wide brown leather belt with a big round gold buckle, short dark brown leather shorts, and glossy brown thigh-high leather boots with buckled straps and block heels.\n<Video 1> is the source video to edit: a handheld vertical night video, in which a young woman with long straight black hair, a white baseball cap, a dark grey T-shirt, black trousers and dark shoes stands with her back to the camera on a pebbled ground at the foot of stone steps and twirls and swings a long dark staff with glowing red lights. Behind her are a stone platform with white stone balustrades, two tall white dragon-carved pillars at the left and right edges of the frame, smaller white pillars on the platform, palm trees on the right, a black night sky with purple and blue laser beams, and purple spotlights on the ground.\n<Picture 1> is a character sheet of <Subject 1> on a plain black background: a full-body front view on the left and a full-body back view on the right.\n<Picture 2> is the new background: the Heavenly Palace at sunset. A wide pale stone road covered by low drifting white mist leads straight ahead to a grand palace hall with three tiers of golden-tiled roofs and red columns at the top of broad white steps, with a tall multi-tiered pagoda behind it on the left and more golden roofs fading into the haze; the sky is warm gold and amber with soft clouds, the sun glowing low behind the palace, darkening to grey-violet at the top. Two tall white carved pillars with swirling cloud-and-dragon reliefs on square carved bases stand at the left and right of the road, glowing soft violet inside, and two smaller ones stand further in. Four giant heavenly generals in ornate bronze-gold armour with tall pointed helmets and red plumes, holding long spears upright, guard the road: two huge ones at the left and right edges, outside the tall pillars, and two smaller ones further in beside the smaller pillars, all facing inward toward the road.\n\nsummary:\n[video editing + character replacement + background replacement] The woman twirling the staff in <Video 1> becomes <Subject 1>, seen from behind as in the original. The night square behind her becomes the Heavenly Palace of <Picture 2>, with the palace hall ahead of her and the heavenly generals guarding both sides. The camera, her movements and their timing are exactly as in <Video 1>.\n\nretention_analysis:\n<Video 1> (source video editing): fully_preserved - the handheld camera and its small moves and tilts, the slightly wide-angle perspective, the way the background tilts and slides in the frame as the camera moves, the long staff, its shape and its exact path, and the woman's position, steps, turns and every swing, twirl and spin of the staff, frame for frame, on the beat of the music. Not kept at any moment: the original woman's long straight black hair, the white baseball cap, the dark grey T-shirt, the black trousers and the dark shoes; the small red LED lights of the original staff (its light comes only from the effects written below); the black night sky, the purple and blue laser beams, the purple spotlights and the purple light on the ground, the palm trees, the grey pebbles, the stone platform, steps, balustrades and pillars as they are, the candles, lanterns, red boxes and the bystanders on the platform.\n<Picture 1> (appears in [Shot 1]): reference - her hair, the gold bow headband, face, figure, shoulder armour, corset with its back straps and lacing, arm bands, gloves, belt, shorts and boots, from the front and the back views. Its black background and standing poses are not used.\n<Picture 2> (appears in [Shot 1]): reference - the whole new background: the misty road, the palace hall and its steps, the pagoda, the sunset sky, the carved pillars and the four heavenly generals, with its warm golden light.\n<Subject 1> (appears in [Shot 1]): fully_preserved - her look stays the same in every frame.\n\ndetailed_description:\nThe target video is a realistic handheld vertical video, like a real camera filming a live-action scene in the Heavenly Palace at sunset.\n[Shot 1] Every frame matches <Video 1> in camera, framing and movement, with <Subject 1> in place of the original woman. She stands with her back to the camera the whole time, so what is seen of her is the back view of <Picture 1>: the chestnut-brown bob ending above her shoulders, never long black hair and never a cap; the gold satin bow standing upright on her head in every frame, also when she lifts the staff above her head; the gold swirl shoulder armour; her bare upper back with the black X straps and the black lacing of the brown corset; the wide brown belt; the dark brown leather shorts; and the brown thigh-high boots with buckled straps on both legs, seen in full whenever her legs are in the frame. She swings, twirls and spins the staff exactly when and how the original woman does, with the same arm movements and steps; only the person and the place have changed. The staff is the same length and moves on exactly the same path as in <Video 1>, held in her gloved hands. When she turns her head a little, her face is the face of <Picture 1>.\nThe staff is a magic golden-banded staff with visual effects that change over time:\n[00:00.00-00:01.10] The staff is not lit at all: a dull dark iron staff with a dark gold band at each end, no glow, no light and no effects on it, as she walks forward holding it slanted down at her side.\n[00:01.10-00:01.30] She gives the staff a quick small shake in her hand, and it ignites: bright golden-red light bursts out from her grip and races along the staff to both ends, the gold bands flash brilliantly, and a ring of golden light and sparks pulses outward from the staff, briefly lighting the mist and her back.\n[00:01.30-00:09.17] The staff glows brightly for the rest of the video: its whole length shines molten gold and red, with glowing energy flowing along it like liquid light, and the gold bands at both ends burn white-gold. Wisps of white and pale gold immortal mist coil and spiral around the staff and trail behind it. Every swing leaves a glowing golden-red light trail in the air that fades within a moment, and when she spins and twirls it the trails form bright circles and arcs of light around her. Golden sparks and tiny light motes shed from the staff and drift away, and when the staff sweeps low its energy blows the white mist on the road into swirling waves. The effects stay on the staff and around it, follow its movement exactly, and never cover her.\n\nThe background is the Heavenly Palace of <Picture 2> in every frame: the warm gold and amber sunset sky with soft clouds, turning grey-violet at the top; the grand palace hall with three tiers of golden-tiled roofs and red columns ahead of her at the top of broad white steps, the tall pagoda behind it on the left and more golden roofs in the haze; the two tall white carved pillars with their soft violet glow at the left and right, and the two smaller pillars further in; the four giant heavenly generals in bronze-gold armour with spears, standing still and watchful at both sides of the road, facing inward, never stepping in front of her; and the pale stone road under low drifting white mist around her feet. The tall carved pillars stand where the two tall white pillars stood, the smaller pillars where the smaller pillars stood, the palace hall and its steps where the stone platform and steps were, the generals at the left and right edges where the edges of the old scene and the palm trees were, the sunset sky and the pagoda where the black sky was, and the misty road where the pebbles were, with the same perspective, and they tilt and slide in the frame exactly as the old background does in <Video 1> when the camera moves; whenever she or the staff covers part of the background, the same part of the new background is covered. No black night sky, no laser beams, no purple spotlights, no palm trees, no pebbles, no candles or red boxes and no bystanders in modern clothes appear at any moment.\nThe background is alive and moving in every frame, never a still picture: the low white mist rolls and drifts slowly along the road, curling around her boots and swirling away in wisps whenever the staff sweeps low or she steps; thin layers of mist slide past the bases of the pillars and the feet of the generals. In the sky the clouds drift slowly from left to right, their gold and amber edges changing as they pass the sun, and soft sunbeams shift and flicker between them; a few white cranes glide across the sky far behind the palace. The violet glow inside the two tall pillars slowly pulses brighter and dimmer, and its light ripples along the carved dragons. Sunlight shimmers on the golden roof tiles, and the palace lanterns and windows twinkle warmly; tiny golden light motes float up slowly through the air. The heavenly generals are living people, not statues: they breathe, blink and shift their weight slightly, their red helmet plumes and the cloth under their armour stir in the breeze, their hands tighten on their spears, and their eyes and heads turn a little to follow her and the spinning staff, while they stay in their places at the sides of the road. All this movement is calm and natural and never draws the eye away from her.\nShe is lit by the sunset of <Picture 2>: the low golden sun behind the palace in front of her puts a bright warm rim of gold light along her hair, the bow, the shoulder armour and the edges of her arms and boots, and soft warm light bounced up from the mist and the pale road fills her back, bright enough to see the straps, lacing and leather clearly; the brown leather shows warm golden highlights, the gold armour and bow gleam, and once the staff is lit, its golden-red light moves over her gloves, arms, back and the mist around her as it swings; before it lights up there is no glow from it. She casts a soft shadow toward the camera on the misty road. There is no purple or blue spotlight on her, no black background from the reference picture, and she blends in as if filmed on the spot.\nThe video has no subtitles, captions, watermark or logo at any moment.\n\noverall_soundscape:\nThe original sound of <Video 1>.\n\nnon_diegetic_music:\nNone.\n",
-        "F:\\Codex\\Ai影片\\动作迁移上下文版\\案例视频\\分镜_金箍棒2_动作迁移_Remake_背景图.md",
+        "",
+        "",
         "顺序生成",
         "1",
         null
       ],
       "widgets_values_named": {
-        "prompt_text": "# 金箍棒2 · Remake 上下文动作迁移（换人 + 背景换成场景图）\n# 参考视频 1：金箍棒2.mp4（用原声）\n# 参考图 1：金箍棒.png（正面 + 背面设定图）\n# 参考图 2：金箍棒2-背景图.png（天宫场景图）\n@fps 24\n@aspect 9:16\n@mode swap\n@segment context,window=192,overlap=39,chunk=30\n@characters\n1 = 背对镜头耍棍的黑长发女生（白色棒球帽、深灰 T 恤、黑色长裤） → 图卡 1\n\n===== FEIHOU_SHOT 01 =====\n@range 00:00.00-00:09.17\n@pictures 1,2\n@sound source\n@face_blur off\nsubject_definitions:\n<Subject 1> is the young woman in <Picture 1>: a shoulder-length chestnut-brown bob with straight bangs and a small upright tuft on top, and a big gold satin bow headband standing upright on her head; large warm brown eyes, a small nose, soft pink lips and a soft round face with fair skin. She wears gold embossed shoulder armour with swirl patterns on both shoulders, a glossy brown leather corset bodice with a high halter collar closed by a gold ring buckle and thin black criss-cross straps; from behind, her upper back is bare with black straps crossing in an X and black lacing down the back of the corset. She has brown leather bands on her upper arms, long brown fingerless leather gloves, a wide brown leather belt with a big round gold buckle, short dark brown leather shorts, and glossy brown thigh-high leather boots with buckled straps and block heels.\n<Video 1> is the source video to edit: a handheld vertical night video, in which a young woman with long straight black hair, a white baseball cap, a dark grey T-shirt, black trousers and dark shoes stands with her back to the camera on a pebbled ground at the foot of stone steps and twirls and swings a long dark staff with glowing red lights. Behind her are a stone platform with white stone balustrades, two tall white dragon-carved pillars at the left and right edges of the frame, smaller white pillars on the platform, palm trees on the right, a black night sky with purple and blue laser beams, and purple spotlights on the ground.\n<Picture 1> is a character sheet of <Subject 1> on a plain black background: a full-body front view on the left and a full-body back view on the right.\n<Picture 2> is the new background: the Heavenly Palace at sunset. A wide pale stone road covered by low drifting white mist leads straight ahead to a grand palace hall with three tiers of golden-tiled roofs and red columns at the top of broad white steps, with a tall multi-tiered pagoda behind it on the left and more golden roofs fading into the haze; the sky is warm gold and amber with soft clouds, the sun glowing low behind the palace, darkening to grey-violet at the top. Two tall white carved pillars with swirling cloud-and-dragon reliefs on square carved bases stand at the left and right of the road, glowing soft violet inside, and two smaller ones stand further in. Four giant heavenly generals in ornate bronze-gold armour with tall pointed helmets and red plumes, holding long spears upright, guard the road: two huge ones at the left and right edges, outside the tall pillars, and two smaller ones further in beside the smaller pillars, all facing inward toward the road.\n\nsummary:\n[video editing + character replacement + background replacement] The woman twirling the staff in <Video 1> becomes <Subject 1>, seen from behind as in the original. The night square behind her becomes the Heavenly Palace of <Picture 2>, with the palace hall ahead of her and the heavenly generals guarding both sides. The camera, her movements and their timing are exactly as in <Video 1>.\n\nretention_analysis:\n<Video 1> (source video editing): fully_preserved - the handheld camera and its small moves and tilts, the slightly wide-angle perspective, the way the background tilts and slides in the frame as the camera moves, the long staff, its shape and its exact path, and the woman's position, steps, turns and every swing, twirl and spin of the staff, frame for frame, on the beat of the music. Not kept at any moment: the original woman's long straight black hair, the white baseball cap, the dark grey T-shirt, the black trousers and the dark shoes; the small red LED lights of the original staff (its light comes only from the effects written below); the black night sky, the purple and blue laser beams, the purple spotlights and the purple light on the ground, the palm trees, the grey pebbles, the stone platform, steps, balustrades and pillars as they are, the candles, lanterns, red boxes and the bystanders on the platform.\n<Picture 1> (appears in [Shot 1]): reference - her hair, the gold bow headband, face, figure, shoulder armour, corset with its back straps and lacing, arm bands, gloves, belt, shorts and boots, from the front and the back views. Its black background and standing poses are not used.\n<Picture 2> (appears in [Shot 1]): reference - the whole new background: the misty road, the palace hall and its steps, the pagoda, the sunset sky, the carved pillars and the four heavenly generals, with its warm golden light.\n<Subject 1> (appears in [Shot 1]): fully_preserved - her look stays the same in every frame.\n\ndetailed_description:\nThe target video is a realistic handheld vertical video, like a real camera filming a live-action scene in the Heavenly Palace at sunset.\n[Shot 1] Every frame matches <Video 1> in camera, framing and movement, with <Subject 1> in place of the original woman. She stands with her back to the camera the whole time, so what is seen of her is the back view of <Picture 1>: the chestnut-brown bob ending above her shoulders, never long black hair and never a cap; the gold satin bow standing upright on her head in every frame, also when she lifts the staff above her head; the gold swirl shoulder armour; her bare upper back with the black X straps and the black lacing of the brown corset; the wide brown belt; the dark brown leather shorts; and the brown thigh-high boots with buckled straps on both legs, seen in full whenever her legs are in the frame. She swings, twirls and spins the staff exactly when and how the original woman does, with the same arm movements and steps; only the person and the place have changed. The staff is the same length and moves on exactly the same path as in <Video 1>, held in her gloved hands. When she turns her head a little, her face is the face of <Picture 1>.\nThe staff is a magic golden-banded staff with visual effects that change over time:\n[00:00.00-00:01.10] The staff is not lit at all: a dull dark iron staff with a dark gold band at each end, no glow, no light and no effects on it, as she walks forward holding it slanted down at her side.\n[00:01.10-00:01.30] She gives the staff a quick small shake in her hand, and it ignites: bright golden-red light bursts out from her grip and races along the staff to both ends, the gold bands flash brilliantly, and a ring of golden light and sparks pulses outward from the staff, briefly lighting the mist and her back.\n[00:01.30-00:09.17] The staff glows brightly for the rest of the video: its whole length shines molten gold and red, with glowing energy flowing along it like liquid light, and the gold bands at both ends burn white-gold. Wisps of white and pale gold immortal mist coil and spiral around the staff and trail behind it. Every swing leaves a glowing golden-red light trail in the air that fades within a moment, and when she spins and twirls it the trails form bright circles and arcs of light around her. Golden sparks and tiny light motes shed from the staff and drift away, and when the staff sweeps low its energy blows the white mist on the road into swirling waves. The effects stay on the staff and around it, follow its movement exactly, and never cover her.\n\nThe background is the Heavenly Palace of <Picture 2> in every frame: the warm gold and amber sunset sky with soft clouds, turning grey-violet at the top; the grand palace hall with three tiers of golden-tiled roofs and red columns ahead of her at the top of broad white steps, the tall pagoda behind it on the left and more golden roofs in the haze; the two tall white carved pillars with their soft violet glow at the left and right, and the two smaller pillars further in; the four giant heavenly generals in bronze-gold armour with spears, standing still and watchful at both sides of the road, facing inward, never stepping in front of her; and the pale stone road under low drifting white mist around her feet. The tall carved pillars stand where the two tall white pillars stood, the smaller pillars where the smaller pillars stood, the palace hall and its steps where the stone platform and steps were, the generals at the left and right edges where the edges of the old scene and the palm trees were, the sunset sky and the pagoda where the black sky was, and the misty road where the pebbles were, with the same perspective, and they tilt and slide in the frame exactly as the old background does in <Video 1> when the camera moves; whenever she or the staff covers part of the background, the same part of the new background is covered. No black night sky, no laser beams, no purple spotlights, no palm trees, no pebbles, no candles or red boxes and no bystanders in modern clothes appear at any moment.\nThe background is alive and moving in every frame, never a still picture: the low white mist rolls and drifts slowly along the road, curling around her boots and swirling away in wisps whenever the staff sweeps low or she steps; thin layers of mist slide past the bases of the pillars and the feet of the generals. In the sky the clouds drift slowly from left to right, their gold and amber edges changing as they pass the sun, and soft sunbeams shift and flicker between them; a few white cranes glide across the sky far behind the palace. The violet glow inside the two tall pillars slowly pulses brighter and dimmer, and its light ripples along the carved dragons. Sunlight shimmers on the golden roof tiles, and the palace lanterns and windows twinkle warmly; tiny golden light motes float up slowly through the air. The heavenly generals are living people, not statues: they breathe, blink and shift their weight slightly, their red helmet plumes and the cloth under their armour stir in the breeze, their hands tighten on their spears, and their eyes and heads turn a little to follow her and the spinning staff, while they stay in their places at the sides of the road. All this movement is calm and natural and never draws the eye away from her.\nShe is lit by the sunset of <Picture 2>: the low golden sun behind the palace in front of her puts a bright warm rim of gold light along her hair, the bow, the shoulder armour and the edges of her arms and boots, and soft warm light bounced up from the mist and the pale road fills her back, bright enough to see the straps, lacing and leather clearly; the brown leather shows warm golden highlights, the gold armour and bow gleam, and once the staff is lit, its golden-red light moves over her gloves, arms, back and the mist around her as it swings; before it lights up there is no glow from it. She casts a soft shadow toward the camera on the misty road. There is no purple or blue spotlight on her, no black background from the reference picture, and she blends in as if filmed on the spot.\nThe video has no subtitles, captions, watermark or logo at any moment.\n\noverall_soundscape:\nThe original sound of <Video 1>.\n\nnon_diegetic_music:\nNone.\n",
-        "md_path": "F:\\Codex\\Ai影片\\动作迁移上下文版\\案例视频\\分镜_金箍棒2_动作迁移_Remake_背景图.md",
+        "prompt_text": "",
+        "md_path": "",
         "start": "顺序生成",
-        "shot_numbers": "1",
-        "md: 分镜_金箍棒2_动作迁移_Remake…": null
+        "shot_numbers": "1"
       },
       "color": "#223",
       "bgcolor": "#335"
@@ -2764,22 +2429,7 @@
         "videopreview": {
           "hidden": false,
           "paused": false,
-          "params": {
-            "filename": "20261117_081222_Minimax_H3_替换迁移_00001-audio.mp4",
-            "subfolder": "2026-11-17",
-            "type": "output",
-            "format": "video/h264-mp4",
-            "frame_rate": 24,
-            "fullpath": "F:\\Ai\\Output-SYNC\\txt2img-images\\2026-11-17\\20261117_081222_Minimax_H3_替换迁移_00001-audio.mp4",
-            "metadata": {
-              "kind": "video",
-              "width": 736,
-              "height": 1280,
-              "duration": 9.166666666666666,
-              "fps": 24,
-              "frame_count": 220
-            }
-          }
+          "params": {}
         }
       },
       "widgets_values_named": {
@@ -2796,22 +2446,7 @@
         "videopreview": {
           "hidden": false,
           "paused": false,
-          "params": {
-            "filename": "20261117_081222_Minimax_H3_替换迁移_00001-audio.mp4",
-            "subfolder": "2026-11-17",
-            "type": "output",
-            "format": "video/h264-mp4",
-            "frame_rate": 24,
-            "fullpath": "F:\\Ai\\Output-SYNC\\txt2img-images\\2026-11-17\\20261117_081222_Minimax_H3_替换迁移_00001-audio.mp4",
-            "metadata": {
-              "kind": "video",
-              "width": 736,
-              "height": 1280,
-              "duration": 9.166666666666666,
-              "fps": 24,
-              "frame_count": 220
-            }
-          }
+          "params": {}
         }
       },
       "color": "#dfb3e5",
@@ -2865,32 +2500,7 @@
         "cnr_id": "comfyui-feihou-easy-h3",
         "ver": "a62b854489ee0388725ff6500f1a25b2908ea25a",
         "Node name for S&R": "FeiHouEasyH3Media",
-        "feihou_h3_embedded_media": [
-          {
-            "media_type": "image",
-            "ordinal": 1,
-            "filename": "20261116_235129_QwenEdit_00001_.png",
-            "subfolder": "",
-            "storage": "input",
-            "audio_trim": ""
-          },
-          {
-            "media_type": "image",
-            "ordinal": 2,
-            "filename": "金箍棒2-背景图.png",
-            "subfolder": "",
-            "storage": "input",
-            "audio_trim": ""
-          },
-          {
-            "media_type": "video",
-            "ordinal": 1,
-            "filename": "金箍棒2.mp4",
-            "subfolder": "",
-            "storage": "input",
-            "audio_trim": "00:00:000-00:00:000"
-          }
-        ],
+        "feihou_h3_embedded_media": [],
         "ue_properties": {
           "widget_ue_connectable": {},
           "input_ue_unconnectable": {},
@@ -4370,22 +3980,7 @@
         "videopreview": {
           "hidden": false,
           "paused": false,
-          "params": {
-            "filename": "20261117_081222_Minimax_H3_00001-audio.mp4",
-            "subfolder": "2026-11-17",
-            "type": "temp",
-            "format": "video/h264-mp4",
-            "frame_rate": 24,
-            "fullpath": "F:\\Ai\\ComfyUI-aki-v3.2\\ComfyUI\\temp\\2026-11-17\\20261117_081222_Minimax_H3_00001-audio.mp4",
-            "metadata": {
-              "kind": "video",
-              "width": 736,
-              "height": 1280,
-              "duration": 9.416666666666666,
-              "fps": 24,
-              "frame_count": 226
-            }
-          }
+          "params": {}
         }
       },
       "widgets_values_named": {
@@ -4402,22 +3997,7 @@
         "videopreview": {
           "hidden": false,
           "paused": false,
-          "params": {
-            "filename": "20261117_081222_Minimax_H3_00001-audio.mp4",
-            "subfolder": "2026-11-17",
-            "type": "temp",
-            "format": "video/h264-mp4",
-            "frame_rate": 24,
-            "fullpath": "F:\\Ai\\ComfyUI-aki-v3.2\\ComfyUI\\temp\\2026-11-17\\20261117_081222_Minimax_H3_00001-audio.mp4",
-            "metadata": {
-              "kind": "video",
-              "width": 736,
-              "height": 1280,
-              "duration": 9.416666666666666,
-              "fps": 24,
-              "frame_count": 226
-            }
-          }
+          "params": {}
         }
       },
       "color": "#0b161e",
@@ -4563,8 +4143,7 @@
           "repeated_type_rule": 0,
           "group_restricted": 0,
           "color_restricted": 0
-        },
-        "feihou_h3_prompt_preview_text": "subject_definitions:\n<Subject 1> is the young woman in <Picture 1>: a shoulder-length chestnut-brown bob with straight bangs and a small upright tuft on top, and a big gold satin bow headband standing upright on her head; large warm brown eyes, a small nose, soft pink lips and a soft round face with fair skin. She wears gold embossed shoulder armour with swirl patterns on both shoulders, a glossy brown leather corset bodice with a high halter collar closed by a gold ring buckle and thin black criss-cross straps; from behind, her upper back is bare with black straps crossing in an X and black lacing down the back of the corset. She has brown leather bands on her upper arms, long brown fingerless leather gloves, a wide brown leather belt with a big round gold buckle, short dark brown leather shorts, and glossy brown thigh-high leather boots with buckled straps and block heels.\n<Video 1> is the source video to edit: a handheld vertical night video, in which a young woman with long straight black hair, a white baseball cap, a dark grey T-shirt, black trousers and dark shoes stands with her back to the camera on a pebbled ground at the foot of stone steps and twirls and swings a long dark staff with glowing red lights. Behind her are a stone platform with white stone balustrades, two tall white dragon-carved pillars at the left and right edges of the frame, smaller white pillars on the platform, palm trees on the right, a black night sky with purple and blue laser beams, and purple spotlights on the ground.\n<Picture 1> is a character sheet of <Subject 1> on a plain black background: a full-body front view on the left and a full-body back view on the right.\n<Picture 2> is the new background: the Heavenly Palace at sunset. A wide pale stone road covered by low drifting white mist leads straight ahead to a grand palace hall with three tiers of golden-tiled roofs and red columns at the top of broad white steps, with a tall multi-tiered pagoda behind it on the left and more golden roofs fading into the haze; the sky is warm gold and amber with soft clouds, the sun glowing low behind the palace, darkening to grey-violet at the top. Two tall white carved pillars with swirling cloud-and-dragon reliefs on square carved bases stand at the left and right of the road, glowing soft violet inside, and two smaller ones stand further in. Four giant heavenly generals in ornate bronze-gold armour with tall pointed helmets and red plumes, holding long spears upright, guard the road: two huge ones at the left and right edges, outside the tall pillars, and two smaller ones further in beside the smaller pillars, all facing inward toward the road.\n\nsummary:\n[video editing + character replacement + background replacement] The woman twirling the staff in <Video 1> becomes <Subject 1>, seen from behind as in the original. The night square behind her becomes the Heavenly Palace of <Picture 2>, with the palace hall ahead of her and the heavenly generals guarding both sides. The camera, her movements and their timing are exactly as in <Video 1>.\n\nretention_analysis:\n<Video 1> (source video editing): fully_preserved - the handheld camera and its small moves and tilts, the slightly wide-angle perspective, the way the background tilts and slides in the frame as the camera moves, the long staff, its shape and its exact path, and the woman's position, steps, turns and every swing, twirl and spin of the staff, frame for frame, on the beat of the music. Not kept at any moment: the original woman's long straight black hair, the white baseball cap, the dark grey T-shirt, the black trousers and the dark shoes; the small red LED lights of the original staff (its light comes only from the effects written below); the black night sky, the purple and blue laser beams, the purple spotlights and the purple light on the ground, the palm trees, the grey pebbles, the stone platform, steps, balustrades and pillars as they are, the candles, lanterns, red boxes and the bystanders on the platform.\n<Picture 1> (appears in [Shot 1]): reference - her hair, the gold bow headband, face, figure, shoulder armour, corset with its back straps and lacing, arm bands, gloves, belt, shorts and boots, from the front and the back views. Its black background and standing poses are not used.\n<Picture 2> (appears in [Shot 1]): reference - the whole new background: the misty road, the palace hall and its steps, the pagoda, the sunset sky, the carved pillars and the four heavenly generals, with its warm golden light.\n<Subject 1> (appears in [Shot 1]): fully_preserved - her look stays the same in every frame.\n\ndetailed_description:\nThe target video is a realistic handheld vertical video, like a real camera filming a live-action scene in the Heavenly Palace at sunset.\n[Shot 1] Every frame matches <Video 1> in camera, framing and movement, with <Subject 1> in place of the original woman. She stands with her back to the camera the whole time, so what is seen of her is the back view of <Picture 1>: the chestnut-brown bob ending above her shoulders, never long black hair and never a cap; the gold satin bow standing upright on her head in every frame, also when she lifts the staff above her head; the gold swirl shoulder armour; her bare upper back with the black X straps and the black lacing of the brown corset; the wide brown belt; the dark brown leather shorts; and the brown thigh-high boots with buckled straps on both legs, seen in full whenever her legs are in the frame. She swings, twirls and spins the staff exactly when and how the original woman does, with the same arm movements and steps; only the person and the place have changed. The staff is the same length and moves on exactly the same path as in <Video 1>, held in her gloved hands. When she turns her head a little, her face is the face of <Picture 1>.\nThe staff is a magic golden-banded staff with visual effects that change over time:\n[00:00.00-00:01.10] The staff is not lit at all: a dull dark iron staff with a dark gold band at each end, no glow, no light and no effects on it, as she walks forward holding it slanted down at her side.\n[00:01.10-00:01.30] She gives the staff a quick small shake in her hand, and it ignites: bright golden-red light bursts out from her grip and races along the staff to both ends, the gold bands flash brilliantly, and a ring of golden light and sparks pulses outward from the staff, briefly lighting the mist and her back.\n[00:01.30-00:09.17] The staff glows brightly for the rest of the video: its whole length shines molten gold and red, with glowing energy flowing along it like liquid light, and the gold bands at both ends burn white-gold. Wisps of white and pale gold immortal mist coil and spiral around the staff and trail behind it. Every swing leaves a glowing golden-red light trail in the air that fades within a moment, and when she spins and twirls it the trails form bright circles and arcs of light around her. Golden sparks and tiny light motes shed from the staff and drift away, and when the staff sweeps low its energy blows the white mist on the road into swirling waves. The effects stay on the staff and around it, follow its movement exactly, and never cover her.\n\nThe background is the Heavenly Palace of <Picture 2> in every frame: the warm gold and amber sunset sky with soft clouds, turning grey-violet at the top; the grand palace hall with three tiers of golden-tiled roofs and red columns ahead of her at the top of broad white steps, the tall pagoda behind it on the left and more golden roofs in the haze; the two tall white carved pillars with their soft violet glow at the left and right, and the two smaller pillars further in; the four giant heavenly generals in bronze-gold armour with spears, standing still and watchful at both sides of the road, facing inward, never stepping in front of her; and the pale stone road under low drifting white mist around her feet. The tall carved pillars stand where the two tall white pillars stood, the smaller pillars where the smaller pillars stood, the palace hall and its steps where the stone platform and steps were, the generals at the left and right edges where the edges of the old scene and the palm trees were, the sunset sky and the pagoda where the black sky was, and the misty road where the pebbles were, with the same perspective, and they tilt and slide in the frame exactly as the old background does in <Video 1> when the camera moves; whenever she or the staff covers part of the background, the same part of the new background is covered. No black night sky, no laser beams, no purple spotlights, no palm trees, no pebbles, no candles or red boxes and no bystanders in modern clothes appear at any moment.\nThe background is alive and moving in every frame, never a still picture: the low white mist rolls and drifts slowly along the road, curling around her boots and swirling away in wisps whenever the staff sweeps low or she steps; thin layers of mist slide past the bases of the pillars and the feet of the generals. In the sky the clouds drift slowly from left to right, their gold and amber edges changing as they pass the sun, and soft sunbeams shift and flicker between them; a few white cranes glide across the sky far behind the palace. The violet glow inside the two tall pillars slowly pulses brighter and dimmer, and its light ripples along the carved dragons. Sunlight shimmers on the golden roof tiles, and the palace lanterns and windows twinkle warmly; tiny golden light motes float up slowly through the air. The heavenly generals are living people, not statues: they breathe, blink and shift their weight slightly, their red helmet plumes and the cloth under their armour stir in the breeze, their hands tighten on their spears, and their eyes and heads turn a little to follow her and the spinning staff, while they stay in their places at the sides of the road. All this movement is calm and natural and never draws the eye away from her.\nShe is lit by the sunset of <Picture 2>: the low golden sun behind the palace in front of her puts a bright warm rim of gold light along her hair, the bow, the shoulder armour and the edges of her arms and boots, and soft warm light bounced up from the mist and the pale road fills her back, bright enough to see the straps, lacing and leather clearly; the brown leather shows warm golden highlights, the gold armour and bow gleam, and once the staff is lit, its golden-red light moves over her gloves, arms, back and the mist around her as it swings; before it lights up there is no glow from it. She casts a soft shadow toward the camera on the misty road. There is no purple or blue spotlight on her, no black background from the reference picture, and she blends in as if filmed on the spot.\nThe video has no subtitles, captions, watermark or logo at any moment.\n\noverall_soundscape:\nThe original sound of <Video 1>.\n\nnon_diegetic_music:\nNone."
+        }
       },
       "widgets_values": [],
       "widgets_values_named": {},

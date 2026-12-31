@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.6
+
+- Workflows: 「人物替换 长视频 一键自动化 工作流 v5 Tela」 is removed. The bundled Tela workflow is 「tela Studio 人物替换 多图参考 首尾帧 长视频 工作流 v1」, updated: title boards and a (bypassed) 制作包分镜加载器, current output settings. It opens on 人物替换 with a plain prompt, no saved look, history or media.
+- Workflow 「人物替换 长视频 一键自动化 工作流 v4」: the example 分镜 md, prompt and media names are cleared. They described one particular character, and that text went into the render when only the picture was changed. Load your own md or write your own prompt.
+- Setup Lite / Tela Studio 人物 card: neutral grey examples.
+
 ## v2.5
 
 - H3 动作迁移分段: runs with 分镜提示词 and 原片白模 on (人物替换, or an H3 原生 block with @face_mode white) no longer stop with "TypeError: unhashable type: 'dict'" right after the 白模 preview. The 白模 settings, added in v2.0, broke the key of the encoded-window cache. Changing the mask or the 白模 depth encodes the window again, as it should; the same settings reuse it.

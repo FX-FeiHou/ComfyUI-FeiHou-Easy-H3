@@ -3238,8 +3238,8 @@ const MD_SENTINEL = /^=+\s*FEIHOU_SHOT\s+(\d+)\s*=+\s*$/i;
 const MD_SEQUENCE = "顺序生成";
 const MD_MANUAL = "手动设置";
 const TPL_KEY = "feihou_h3_lite_templates";      // shared with Setup Lite's 模板
-const LOOK_PERSON = [["who", "类型", "女人 / 男人 / 女孩 / 男孩 / 动物…"], ["hair", "发型", "例如：齐刘海短发、高马尾"], ["hairColor", "发色", "例如：浅棕色"],
-  ["top", "上衣", "例如：米色针织开衫"], ["bottom", "下装", "例如：暗红格子百褶裙"], ["acc", "配饰", "例如：金色蝴蝶结、眼镜"], ["other", "其他", "鞋、袜子、体型、肤色等"]];
+const LOOK_PERSON = [["who", "类型", "女人 / 男人 / 女孩 / 男孩 / 动物…"], ["hair", "发型", "例如：短卷发、高马尾"], ["hairColor", "发色", "例如：黑色"],
+  ["top", "上衣", "例如：白色衬衫"], ["bottom", "下装", "例如：牛仔裤"], ["acc", "配饰", "例如：眼镜、围巾"], ["other", "其他", "鞋、袜子、体型、肤色等"]];
 const LOOK_ENV = [["place", "地点", "例如：医院病房、海边、咖啡馆"], ["time", "时间", "例如：黄昏"], ["weather", "天气", "例如：晴天"],
   ["light", "光线", "例如：柔和的窗光"], ["mood", "氛围", "例如：温馨、安静"], ["envOther", "其他", "地面、墙面、主要物件、颜色等"]];
 const LOOK_OPTIONS = {

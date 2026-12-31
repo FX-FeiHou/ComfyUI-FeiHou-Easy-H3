@@ -78,7 +78,6 @@ RefMod 引用随工作流保存并绑定参考包来源，删除普通上传素�
 
 - `H3 Tela 模型`（`FeiHouEasyH3TelaModels`）：代替 Loader 接到 Setup 的 `h3_bundle`。只选模型文件（主模型、文本编码器、视频 VAE 编码精度、Spark），ComfyUI 里不加载任何模型；节点下方的卡片显示 tela 状态。人物替换用 tela 原生的 `viggle_remake_swap_pruned_int8_convrot` 主模型，不用再挂 LoRA；主模型要用剪枝版 `*_pruned_*`。
 - `H3 动作迁移·Tela`（`FeiHouEasyH3TelaMotion`）：代替「动作迁移分段 + 采样器 + 动作迁移收束」。每次运行跑分镜 md 的一块，把预处理后的参考视频、参考图、音频和提示词通过 `tela serve` 的 `/v1/videos` 接口交给 tela，长块按 md 的 `@segment` 用 tela 的上下文窗口一次跑完；输出和「动作迁移收束」一样，接 Video Combine V2，跑完自动排下一块，最后一块拼完整片。tela 后台常驻，模型只加载一次；切换主模型或 LoRA 时自动重启。
-- 工作流：`workflow/【MiniMax-H3 Remix】FeiHou Easy H3 人物替换 长视频 一键自动化 工作流 v5 Tela.json`。
 - `Easy H3 Tela Studio`（`FeiHouEasyH3TelaStudio`）：把 H3-tela Studio 的工作台搬进一个宽节点，不接 Setup。三个页签：
   - **多图参考**：人物图按顺序是 `<Picture 1>`、`<Picture 2>`…，视频 1 给动作（可选），视频 2–3、音频 1–3 是附加参考；
   - **人物替换**：视频 1 放原视频，人物图 1 放要换上去的人；可选 Viggle Remake 预设；
