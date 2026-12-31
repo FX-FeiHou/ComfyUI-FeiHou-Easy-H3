@@ -180,6 +180,7 @@ class TelaServer:
         self.busy = False      # a /v1/videos job is running
         self.parked = False    # its VRAM was handed back (POST /free); the next job takes it again
         self.preview = False   # started with sampling previews on (GET /v1/videos/{id}/preview)
+        self.preview_route = "preview"   # "clip" for Studio's tela 0.6.0+, where /preview is upstream's still PNG
 
     # -- process
 
@@ -225,6 +226,7 @@ class TelaServer:
                 if not tela_runtime.has_preview(exe):
                     args[at] = "off"
                 self.preview = args[at] != "off"
+                self.preview_route = "clip" if tela_runtime.has_preview(exe, tela_runtime.CLIP_MARK) else "preview"
             else:
                 self.preview = False
             self.port = int(port) if port else _free_port()
@@ -315,7 +317,7 @@ class TelaServer:
         """(mp4, step, steps, kind) when the job has a step newer than ``have``; None when not; False when the
         server says previews are off."""
         try:
-            with urllib.request.urlopen(self.url(f"/v1/videos/{job_id}/preview"), timeout=20) as response:
+            with urllib.request.urlopen(self.url(f"/v1/videos/{job_id}/{self.preview_route}"), timeout=20) as response:
                 step = response.headers.get("x-preview-step") or ""
                 if response.status != 200 or not step or step == have:
                     return None

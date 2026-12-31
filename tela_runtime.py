@@ -80,6 +80,8 @@ _VERSION_RE = re.compile(r"tela\s+v?(\d+)\.(\d+)\.(\d+)(?:\s*\(abi\s*v?(\d+)\))?
 _VERSION_CACHE: dict = {}
 _PREVIEW_CACHE: dict = {}
 PREVIEW_MARK = b"sampling previews are off"   # only the tela H3-tela Studio builds has GET /v1/videos/{id}/preview
+# H3-tela Studio's tela 0.6.0 and later: the mp4 preview moved to GET /v1/videos/{id}/clip (/preview is upstream's still PNG)
+CLIP_MARK = b"clip preview: encoding produced no data"
 _JOB_LOCK = threading.Lock()
 _JOB: dict = {"state": "idle"}
 
@@ -160,7 +162,7 @@ def _shared_runtime() -> Path | None:
     return None
 
 
-def has_preview(exe: Path) -> bool:
+def has_preview(exe: Path, mark: bytes = PREVIEW_MARK) -> bool:
     """True for a tela that serves sampling previews (H3-tela Studio's own build; the official releases do not).
     Windows: the mark is in tela.exe; Linux: in bin/tela or lib/libtela*.so."""
     exe = Path(exe)
@@ -168,7 +170,7 @@ def has_preview(exe: Path) -> bool:
         stat = exe.stat()
     except OSError:
         return False
-    key = (str(exe), stat.st_mtime_ns, stat.st_size)
+    key = (str(exe), stat.st_mtime_ns, stat.st_size, mark)
     if key not in _PREVIEW_CACHE:
         files = [exe, exe.parent / "tela.dll", exe.parent / "h3.dll"]
         if sys.platform != "win32":
@@ -177,7 +179,7 @@ def has_preview(exe: Path) -> bool:
         for file in files:
             try:
                 with open(file, "rb") as handle, mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as data:
-                    if data.find(PREVIEW_MARK) != -1:
+                    if data.find(mark) != -1:
                         found = True
                         break
             except (OSError, ValueError):

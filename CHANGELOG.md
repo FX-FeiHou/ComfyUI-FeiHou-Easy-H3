@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.8
+
+- Easy H3 Tela Studio: sampling previews work with the tela of H3-tela Studio 2.6 and later (tela 0.6.0 to 0.6.3). That tela serves the moving preview at GET /v1/videos/{id}/clip; the node now reads it there, and still uses /preview with the older one.
+
 ## v2.7
 
 - Nodes 2.0: the Media node's cards fill the node again (they stayed at their smallest size with a large empty area below), and the Tela Studio panel no longer sticks out below a short node. Resizing and switching between Nodes 2.0 and classic nodes lay both out again.
